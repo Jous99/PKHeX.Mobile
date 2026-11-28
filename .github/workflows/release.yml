@@ -1,0 +1,197 @@
+# Compila el APK en los runners de GitHub y publica la MISMA release en:
+#   - GitHub   (este repo, espejo de Forgejo)
+#   - Forgejo  (https://git.joustech.space/Jous/PKHeX.Mobile)
+# Se lanza al llegar una etiqueta vX.Y.Z (el espejo de Forgejo la empuja a GitHub).
+# Nunca borra ni sobrescribe releases o adjuntos existentes: si la release ya existe, solo añade lo que falte.
+#
+# Secretos del repo de GitHub (Settings -> Secrets and variables -> Actions):
+#   FORGEJO_TOKEN              token de Forgejo con permiso write:repository (sin él, no se publica en Forgejo)
+#   ANDROID_KEYSTORE_BASE64    keystore en base64      \
+#   ANDROID_KEYSTORE_PASSWORD  contraseña del keystore  |  firma estable (para actualizar sin desinstalar).
+#   ANDROID_KEY_ALIAS          alias de la clave        |  Sin ellos: clave de depuración temporal.
+#   ANDROID_KEY_PASSWORD       contraseña de la clave  /
+
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Etiqueta existente a publicar (p. ej. v2.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  FORGEJO_API: https://git.joustech.space/api/v1/repos/Jous/PKHeX.Mobile
+  FORGEJO_WEB: https://git.joustech.space/Jous/PKHeX.Mobile
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+    steps:
+      - name: Checkout (historial completo, para el changelog)
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+
+      - name: Versión desde la etiqueta
+        run: |
+          VERSION="${TAG#v}"
+          case "$VERSION" in
+            [0-9]*.[0-9]*) ;;
+            *) echo "::error::La etiqueta '$TAG' no tiene formato vX.Y.Z"; exit 1 ;;
+          esac
+          # versionCode creciente (100+ para quedar por encima de las builds locales).
+          CODE=$((100 + ${{ github.run_number }}))
+          PRERELEASE=false
+          case "$VERSION" in *-*) PRERELEASE=true ;; esac
+          {
+            echo "VERSION=$VERSION"
+            echo "VERSION_CODE=$CODE"
+            echo "PRERELEASE=$PRERELEASE"
+            echo "APK=PKHeX-Thor-$TAG.apk"
+          } >> "$GITHUB_ENV"
+          echo "Versión $VERSION (versionCode $CODE, prerelease=$PRERELEASE)"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '17'
+
+      - name: Workload MAUI y Android SDK
+        run: |
+          dotnet workload install maui-android
+          dotnet build PKHeX.Mobile/PKHeX.Mobile.csproj -t:InstallAndroidDependencies -f net10.0-android \
+            -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+
+      - name: Compilar APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          SIGN=()
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            SIGN=(-p:AndroidKeyStore=true
+                  "-p:AndroidSigningKeyStore=$RUNNER_TEMP/release.keystore"
+                  -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD
+                  "-p:AndroidSigningKeyAlias=$ANDROID_KEY_ALIAS"
+                  -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD)
+            echo "SIGNED=release" >> "$GITHUB_ENV"
+            echo "Firmando con la clave del repositorio."
+          else
+            echo "SIGNED=debug" >> "$GITHUB_ENV"
+            echo "::warning::Sin ANDROID_KEYSTORE_BASE64: el APK se firma con una clave de depuración temporal."
+          fi
+          dotnet publish PKHeX.Mobile/PKHeX.Mobile.csproj -f net10.0-android -c Release -o out \
+            -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" -p:JavaSdkDirectory="$JAVA_HOME" \
+            -p:ApplicationDisplayVersion="${VERSION%%-*}" -p:ApplicationVersion="$VERSION_CODE" "${SIGN[@]}"
+          cp out/*-Signed.apk "$APK"
+          sha256sum "$APK" | tee "$APK.sha256"
+
+      - name: Changelog
+        run: |
+          {
+            # 1) Sección de CHANGELOG.md de esta versión
+            awk -v v="$VERSION" '
+              index($0, "## [" v "]") == 1 { found=1; next }
+              found && index($0, "## [") == 1 { exit }
+              found { print }
+            ' CHANGELOG.md
+            echo
+            # 2) Commits desde la etiqueta anterior
+            PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+            if [ -n "$PREV" ]; then
+              echo "### Commits desde $PREV"
+              git log --no-merges --pretty='- %s (%h)' "$PREV..$TAG"
+              echo
+              echo "**Comparar:** $FORGEJO_WEB/compare/$PREV...$TAG"
+            else
+              echo "### Commits"
+              git log --no-merges --pretty='- %s (%h)' "$TAG" | head -n 50
+            fi
+            echo
+            echo "---"
+            echo "SHA-256 \`$APK\`: \`$(cut -d' ' -f1 "$APK.sha256")\`"
+            if [ "$SIGNED" = "debug" ]; then
+              echo
+              echo "> ⚠️ Firmado con clave de depuración: desinstala la versión anterior antes de instalar esta."
+            fi
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publicar en GitHub (sin borrar las anteriores)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "La release $TAG ya existe en GitHub: solo se añaden los adjuntos que falten."
+          else
+            PRE=(); [ "$PRERELEASE" = "true" ] && PRE=(--prerelease)
+            gh release create "$TAG" --verify-tag --title "PKHeX Thor $TAG" --notes-file release-notes.md "${PRE[@]}"
+          fi
+          EXISTING=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for f in "$APK" "$APK.sha256"; do
+            if echo "$EXISTING" | grep -qxF "$f"; then echo "$f ya está adjunto: no se sobrescribe."; continue; fi
+            gh release upload "$TAG" "$f"
+            echo "Adjuntado $f"
+          done
+
+      - name: Publicar en Forgejo (sin borrar las anteriores)
+        env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+        run: |
+          if [ -z "$FORGEJO_TOKEN" ]; then
+            echo "::warning::Sin el secreto FORGEJO_TOKEN: no se publica en Forgejo."
+            exit 0
+          fi
+          AUTH="Authorization: token $FORGEJO_TOKEN"
+          ID=$(curl -fsS -H "$AUTH" "$FORGEJO_API/releases/tags/$TAG" 2>/dev/null | jq -r '.id // empty' || true)
+          if [ -z "$ID" ]; then
+            BODY=$(jq -n --arg tag "$TAG" --arg name "PKHeX Thor $TAG" --rawfile body release-notes.md \
+                     --argjson pre "$PRERELEASE" \
+                     '{tag_name:$tag, name:$name, body:$body, draft:false, prerelease:$pre}')
+            ID=$(curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" -d "$BODY" "$FORGEJO_API/releases" | jq -r '.id')
+            echo "Release creada en Forgejo: $ID"
+          else
+            echo "La release $TAG ya existe en Forgejo ($ID): solo se añaden los adjuntos que falten."
+          fi
+          [ -n "$ID" ] && [ "$ID" != "null" ] || { echo "::error::No se pudo crear la release en Forgejo"; exit 1; }
+
+          EXISTING=$(curl -fsS -H "$AUTH" "$FORGEJO_API/releases/$ID/assets" | jq -r '.[].name')
+          for f in "$APK" "$APK.sha256"; do
+            if echo "$EXISTING" | grep -qxF "$f"; then echo "$f ya está adjunto: no se sobrescribe."; continue; fi
+            curl -fsS -X POST -H "$AUTH" -F "attachment=@$f" "$FORGEJO_API/releases/$ID/assets?name=$f" > /dev/null
+            echo "Adjuntado $f"
+          done
+          echo "Forgejo: $FORGEJO_WEB/releases/tag/$TAG"
+
+      - name: Guardar APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK }}
+          path: |
+            ${{ env.APK }}
+            ${{ env.APK }}.sha256

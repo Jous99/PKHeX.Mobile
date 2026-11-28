@@ -68,6 +68,21 @@ local en `%LOCALAPPDATA%\pkhex-toolchain` (`dotnet\`, `jdk\`, `android-sdk\`); s
 variable `PKHEX_TOOLCHAIN`. El APK va firmado con la clave de depuración: para distribuirlo, firma con tu
 propia clave (`-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=...`).
 
+## Publicar una release
+
+El repositorio principal está en Forgejo y se replica a GitHub (`github.com/Jous99/PKHeX.Mobile`). El workflow
+[`.github/workflows/release.yml`](.github/workflows/release.yml) se ejecuta en los **runners de GitHub**: cuando una
+etiqueta `vX.Y.Z` llega a GitHub por el espejo, compila el APK y publica la misma release (APK + SHA-256 + changelog)
+**en GitHub y en Forgejo**. Nunca borra ni sobrescribe releases anteriores.
+
+1. Añade la sección de la versión a `CHANGELOG.md` (`## [2.1.0] - AAAA-MM-DD`).
+2. `git tag -a v2.1.0 -m "PKHeX Thor 2.1.0"` y `git push origin v2.1.0`.
+
+Secretos en GitHub (*Settings → Secrets and variables → Actions*): `FORGEJO_TOKEN` (token de Forgejo con
+`write:repository`; sin él solo se publica en GitHub) y, para una firma estable que permita actualizar sin
+desinstalar, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`
+(cómo crear el keystore: ver el [README en inglés](README.md#signing-key-important)).
+
 ## Instalar en la Thor
 
 1. Copia el APK a la consola (o `adb install -r com.jous.pkhexthor-Signed.apk`).

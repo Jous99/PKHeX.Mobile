@@ -80,16 +80,21 @@ dotnet build PKHeX.Mobile\PKHeX.Mobile.csproj -f net10.0-android -c Release -p:E
 
 ## Publishing a release
 
-The [`.forgejo/workflows/release.yml`](.forgejo/workflows/release.yml) workflow builds the APK and publishes it
-as a new release whenever a `v*` tag is pushed. Existing releases are never deleted or overwritten.
+The main repository lives on Forgejo (`git.joustech.space/Jous/PKHeX.Mobile`) and is push-mirrored to
+GitHub (`github.com/Jous99/PKHeX.Mobile`). The [`.github/workflows/release.yml`](.github/workflows/release.yml)
+workflow runs on **GitHub-hosted runners**: when a `v*` tag reaches GitHub through the mirror, it builds the APK and
+publishes the same release (APK + SHA-256 + changelog) **on both GitHub and Forgejo**.
+Existing releases are never deleted or overwritten; re-running only adds missing attachments.
 
 1. Add a section for the new version to `CHANGELOG.md` (`## [2.1.0] - YYYY-MM-DD`).
-2. Tag and push:
+2. Tag and push to Forgejo (the mirror forwards the tag to GitHub):
    ```powershell
-   git tag v2.1.0
+   git tag -a v2.1.0 -m "PKHeX Thor 2.1.0"
    git push origin v2.1.0
    ```
 3. The release notes are the matching `CHANGELOG.md` section, followed by the list of commits since the previous tag.
+
+You can also publish an existing tag manually from GitHub: *Actions → Release APK → Run workflow*.
 
 Versioning: `ApplicationDisplayVersion` comes from the tag (`v2.1.0` → `2.1.0`) and `ApplicationVersion`
 (the Android versionCode) from the workflow run number, so every release can be installed over the previous one.
@@ -104,7 +109,7 @@ keytool -genkeypair -v -keystore pkhex-thor.keystore -alias pkhexthor -keyalg RS
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("pkhex-thor.keystore")) | Set-Clipboard
 ```
 
-Then add these secrets under the repository's *Settings → Actions → Secrets*:
+Then add these secrets on **GitHub**, under *Settings → Secrets and variables → Actions*:
 
 | Secret | Value |
 |---|---|
@@ -112,12 +117,10 @@ Then add these secrets under the repository's *Settings → Actions → Secrets*
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | Key alias (`pkhexthor` in the example) |
 | `ANDROID_KEY_PASSWORD` | Key password |
-| `RELEASE_TOKEN` | *(optional)* Access token with `write:repository` scope, if the automatic token cannot create releases |
+| `FORGEJO_TOKEN` | Forgejo access token with `write:repository` scope (*Forgejo → Settings → Applications*). Without it the release is only published on GitHub |
 
-Without these secrets the workflow still publishes, but signed with a throwaway debug key: you would have to
+Without the signing secrets the workflow still publishes, but signed with a throwaway debug key: you would have to
 uninstall before installing each new version (and lose the app settings).
-
-The workflow needs a Forgejo Actions runner with Docker and the `docker` label.
 
 ## Installing on the Thor
 
