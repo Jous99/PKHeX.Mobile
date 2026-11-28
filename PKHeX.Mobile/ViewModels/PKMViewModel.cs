@@ -454,9 +454,12 @@ namespace PKHeX.ViewModels
         private void RefreshForms()
         {
             var list = FormConverter.GetFormList(Data.Species, GameInfo.Strings.types, GameInfo.Strings.forms, GameInfo.GenderSymbolASCII, Data.Context);
+            // Solo las formas que existen en el juego de la partida (más la actual, para no perderla).
             Forms = list.Length == 0
                 ? new List<ComboItem> { new("(Normal)", 0) }
-                : list.Select((z, i) => new ComboItem(string.IsNullOrWhiteSpace(z) ? "(Normal)" : z, i)).ToList();
+                : list.Select((z, i) => new ComboItem(string.IsNullOrWhiteSpace(z) ? "(Normal)" : z, i))
+                      .Where(c => c.Value == Data.Form || GameFilter.IsAllowed(SAV, Data.Species, (byte)c.Value))
+                      .ToList();
         }
 
         private void RefreshAbilities()

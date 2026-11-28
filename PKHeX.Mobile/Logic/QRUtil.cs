@@ -56,6 +56,11 @@ namespace PKHeX.Mobile.Logic
                 await Dialogs.Alert($"Formato no compatible con esta partida.\nRecibido: {pk.GetType().Name}\n{c}");
                 return null;
             }
+            if (!GameFilter.Check(sav, pkm, out var why))
+            {
+                await Dialogs.Alert(why);
+                return null;
+            }
             return pkm;
         }
 

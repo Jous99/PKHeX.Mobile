@@ -624,6 +624,11 @@ namespace PKHeX.Mobile.Views
                     await Dialogs.Alert($"No se puede convertir a esta partida: {c}");
                     return null;
                 }
+                if (!GameFilter.Check(VM.SAV, converted, out var why))
+                {
+                    await Dialogs.Alert(why);
+                    return null;
+                }
                 return converted;
             }
             catch (FormatException)
@@ -633,7 +638,7 @@ namespace PKHeX.Mobile.Views
             }
         }
 
-        private static async Task<PKM> ShowdownImportFromClipboard(PKM template)
+        private async Task<PKM> ShowdownImportFromClipboard(PKM template)
         {
             var txt = await DataUtil.GetClipboardText();
             if (txt == null)
@@ -649,6 +654,11 @@ namespace PKHeX.Mobile.Views
             var pkm = template.Clone();
             pkm.ApplySetDetails(set);
             pkm.RefreshChecksum();
+            if (!GameFilter.Check(VM.SAV, pkm, out var why))
+            {
+                await Dialogs.Alert(why);
+                return null;
+            }
             return pkm;
         }
 
