@@ -13,7 +13,7 @@
 
     <ApplicationTitle>PKHeX Thor</ApplicationTitle>
     <ApplicationId>com.jous.pkhexthor</ApplicationId>
-    <ApplicationDisplayVersion>2.1.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>2.2.0</ApplicationDisplayVersion>
     <ApplicationVersion>4</ApplicationVersion>
 
     <!-- Android 11+ (la Thor trae Android 13). -->

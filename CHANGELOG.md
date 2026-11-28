@@ -3,6 +3,27 @@
 All notable changes to PKHeX Thor. The release workflow copies the section that matches the tag
 (`## [X.Y.Z]`) into the release notes.
 
+## [2.2.0] - 2026-11-28
+
+### Changed
+- New interface across the whole app: black OLED background, layered surfaces, clear type hierarchy and a single
+  accent colour taken from the open save's game (focus ring, active tab, primary button).
+- Save list: each save shows a tile with its game's code and colour; empty state and a gamepad legend.
+- Box editor: own header with game, trainer and play time; segmented tabs; box inside a card; Pokémon card with
+  types, ability, nature, item, trainer, moves (by type colour) and stat bars.
+- Pokémon editor: labelled form fields in a three-column layout; selectors look like form fields.
+- Settings, About, QR and the search list restyled; current option highlighted in the search list.
+- Fullscreen (immersive) mode on Android.
+
+### Added
+- Only forms that exist in the save's game are offered.
+- Importing from Showdown, Base64 or QR rejects species/forms that don't exist in the save's game.
+
+### Fixed
+- Opening a save focuses the first box slot, even when the save was opened by touch.
+- Backups in `/PKHeX/backups` no longer show up as saves.
+- Lists no longer use the default orange selection colour.
+
 ## [2.1.0] - 2026-11-28
 
 ### Added
