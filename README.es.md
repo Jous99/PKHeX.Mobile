@@ -9,10 +9,25 @@ Editor de partidas de Pokémon (series principales) para Android, adaptado a la 
 
 Fork de [kwsch/PKHeX.Mobile](https://github.com/kwsch/PKHeX.Mobile), migrado de Xamarin.Forms (sin soporte desde 2024) a **.NET 10 MAUI**.
 
-Formatos soportados (los de PKHeX.Core):
-* Partidas ("main", \*.sav, \*.dsv, \*.srm, \*.dat, \*.gci, \*.bin…)
-* Archivos de Pokémon individuales (.pk\*, \*.ck3, \*.xk3, \*.bk4, \*.pb7)
-* Conversión entre generaciones.
+Usa **PKHeX.Core 26.10.18**, así que edita partidas de todos los juegos que soporta PKHeX:
+
+| Gen | Juegos |
+|---|---|
+| 1 | Rojo / Azul / Verde / Amarillo, Stadium |
+| 2 | Oro / Plata / Cristal, Stadium 2 |
+| 3 | Rubí / Zafiro, Esmeralda, Rojo Fuego / Verde Hoja, Colosseum, XD, Box (también tarjetas de memoria de GameCube) |
+| 4 | Diamante / Perla, Platino, Oro HeartGold / Plata SoulSilver, Battle Revolution, My Pokémon Ranch |
+| 5 | Negro / Blanco, Negro 2 / Blanco 2 |
+| 6 | X / Y, Rubí Omega / Zafiro Alfa |
+| 7 | Sol / Luna, Ultrasol / Ultraluna, Let's Go Pikachu / Eevee |
+| 8 | Espada / Escudo, Diamante Brillante / Perla Reluciente, Leyendas: Arceus |
+| 9 | Escarlata / Púrpura, Leyendas: Z-A |
+
+Pokémon Champions y Pokémon Winds / Waves solo aparecen en PKHeX.Core como juegos de origen: ningún PKHeX
+permite editar sus partidas todavía.
+
+También: archivos de Pokémon individuales (.pk\*, \*.ck3, \*.xk3, \*.bk4, \*.pb7…) y conversión entre generaciones.
+Las partidas de Switch tienen que estar descifradas ("main" de Checkpoint/JKSM o de un emulador).
 
 **No apoyamos ni toleramos hacer trampas a costa de otros. No uses Pokémon modificados en combates o intercambios con quien no sepa que lo están.**
 
@@ -91,9 +106,12 @@ desinstalar, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KE
 
 ## Notas
 
-* PKHeX.Core se mantiene en la versión 21.8.6 porque `deps/PKHeX.Core.AutoMod.dll` (Legalizar) está compilada
-  contra ella. Actualizar a una versión reciente de PKHeX.Core (juegos nuevos) requiere también un AutoMod
-  compatible.
+* **Legalizar** usa AutoMod del submódulo `external/PKHeX-Plugins`
+  ([santacrab2/PKHeX-Plugins](https://github.com/santacrab2/PKHeX-Plugins), MIT), fijado a la release que corresponde
+  a PKHeX.Core. Clona con `git clone --recursive` (o `git submodule update --init`; `build.ps1` lo hace solo).
+  Para actualizar: sube `PKHeX.Core` en los dos `.csproj` y mueve el submódulo a la etiqueta equivalente.
+  Si AutoMod no encuentra un encuentro legal, el Pokémon no se toca y se muestra el motivo.
+* Los sprites vienen de PKHeX (`PKHeX.Drawing.PokeSprite` / `PKHeX.Drawing.Misc`, 26.10.18, GPLv3), adaptados a SkiaSharp.
 * La pantalla inferior se detecta automáticamente; si el sistema la reserva para otra app, PKHeX funciona igual
   en la pantalla superior.
 

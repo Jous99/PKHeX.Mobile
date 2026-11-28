@@ -15,7 +15,8 @@
             <Label Text="PKHeX Thor" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Accent}" />
             <Label Text="{Binding Version}" TextColor="{StaticResource TextMuted}" />
             <Label Text="Editor de partidas Pokémon para Android, adaptado a la consola AYN Thor: .NET MAUI, tema AMOLED, control completo con mando y pantalla inferior como panel de información." />
-            <Label Text="Basado en PKHeX.Mobile de Kaphotics y colaboradores (kwsch/PKHeX.Mobile). Usa PKHeX.Core y PKHeX.Core.AutoMod." />
+            <Label Text="Basado en PKHeX.Mobile de Kaphotics y colaboradores (kwsch/PKHeX.Mobile). Usa PKHeX.Core 26.10.18 y los sprites de PKHeX (GPLv3)." />
+            <Label Text="Legalizar: PKHeX.Core.AutoMod de PKHeX-Plugins (architdate, santacrab2 y colaboradores), licencia MIT. Copyright (c) PKHeX-Plugins contributors." TextColor="{StaticResource TextMuted}" FontSize="13" />
             <Label Text="Licencia: GNU GPL v3. El código fuente de esta versión está disponible en el repositorio." TextColor="{StaticResource TextMuted}" />
             <Label Text="No apoyamos ni toleramos hacer trampas a costa de otros. No uses Pokémon modificados en combates o intercambios con quien no lo sepa." TextColor="{StaticResource TextMuted}" FontSize="13" />
             <HorizontalStackLayout Spacing="10" Margin="0,12,0,0">

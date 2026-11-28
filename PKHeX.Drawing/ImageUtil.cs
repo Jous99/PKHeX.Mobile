@@ -77,6 +77,39 @@ namespace PKHeX.Drawing
             return bmp;
         }
 
+        /// <summary> Crea un bitmap BGRA a partir de sus píxeles. </summary>
+        public static SKBitmap GetBitmap(byte[] pixels, int width, int height)
+        {
+            var bmp = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul));
+            SetBitmapData(bmp, pixels);
+            return bmp;
+        }
+
+        /// <summary>
+        /// Copia con una franja de color en las primeras filas, solo sobre los píxeles transparentes
+        /// (como el indicador de teratipo de PKHeX).
+        /// </summary>
+        public static SKBitmap WithTopStripe(SKBitmap img, SKColor c, int thickness, byte opacity)
+        {
+            if (img == null)
+                return null;
+            var data = GetBitmapData(img);
+            int end = Math.Min(data.Length, img.Width * 4 * Math.Max(0, thickness));
+            for (int i = 0; i < end; i += 4)
+            {
+                var alpha = data[i + 3];
+                if (alpha >= 0x80)
+                    continue;
+                data[i + 0] = c.Blue;
+                data[i + 1] = c.Green;
+                data[i + 2] = c.Red;
+                data[i + 3] = opacity;
+            }
+            var bmp = img.Copy();
+            SetBitmapData(bmp, data);
+            return bmp;
+        }
+
         public static byte[] GetBitmapData(SKBitmap bmp)
         {
             var ptr = bmp.GetPixels();

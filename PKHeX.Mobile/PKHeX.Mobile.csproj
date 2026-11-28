@@ -13,7 +13,7 @@
 
     <ApplicationTitle>PKHeX Thor</ApplicationTitle>
     <ApplicationId>com.jous.pkhexthor</ApplicationId>
-    <ApplicationDisplayVersion>2.0.1</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>2.1.0</ApplicationDisplayVersion>
     <ApplicationVersion>4</ApplicationVersion>
 
     <!-- Android 11+ (la Thor trae Android 13). -->
@@ -35,6 +35,8 @@
     <TrimMode>partial</TrimMode>
     <AndroidEnableProfiledAot>true</AndroidEnableProfiledAot>
     <AndroidLinkTool>r8</AndroidLinkTool>
+    <!-- Mensajes de excepción legibles (el recorte por defecto los sustituye por claves internas). -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
     <DebugSymbols>false</DebugSymbols>
     <DebugType>none</DebugType>
   </PropertyGroup>
@@ -45,20 +47,19 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
-    <PackageReference Include="PKHeX.Core" Version="21.8.6" />
+    <PackageReference Include="PKHeX.Core" Version="26.10.18" />
     <PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="4.158.0" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PKHeX.Drawing\PKHeX.Drawing.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- AutoMod (Legalizar) compilado contra PKHeX.Core 21.8.6: por eso Core no se actualiza aquí. -->
-    <Reference Include="PKHeX.Core.AutoMod">
-      <HintPath>deps\PKHeX.Core.AutoMod.dll</HintPath>
-    </Reference>
+    <!--
+      AutoMod (Legalizar): submódulo external/PKHeX-Plugins (santacrab2/PKHeX-Plugins, MIT),
+      fijado a la release 26.10.18, que se compila contra la misma PKHeX.Core 26.10.18.
+      Inicializar con: git submodule update -init -recursive
+    -->
+    <ProjectReference Include="..\external\PKHeX-Plugins\PKHeX.Core.AutoMod\PKHeX.Core.AutoMod.csproj" />
   </ItemGroup>
 
 </Project>

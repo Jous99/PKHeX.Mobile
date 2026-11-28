@@ -28,6 +28,7 @@ namespace PKHeX.ViewModels
             SAV = s;
             Title = InfoUtil.GetProgramTitle(s);
             GameInfo.FilteredSources = new FilteredGameDataSource(s, GameInfo.Sources);
+            PKHeX.Drawing.SpriteUtil.Initialize(s); // sprites "artwork" en Escarlata/Púrpura y Z-A
 
             if (s.HasBox)
             {
@@ -35,7 +36,8 @@ namespace PKHeX.ViewModels
                 BoxNames = Enumerable.Range(0, s.BoxCount).Select(i =>
                 {
                     // Algunas partidas traen nombres con bytes de relleno (\0, ￿...) que no se ven.
-                    var name = new string((s.GetBoxName(i) ?? string.Empty)
+                    var raw = s is IBoxDetailNameRead r ? r.GetBoxName(i) : null;
+                    var name = new string((raw ?? string.Empty)
                         .Where(c => !char.IsControl(c) && c != '￿' && c != '￾' && !char.IsSurrogate(c)).ToArray()).Trim();
                     return new ComboItem(name.Length == 0 ? $"Caja {i + 1}" : name, i);
                 }).ToList();
@@ -60,11 +62,11 @@ namespace PKHeX.ViewModels
             {
                 var pk = s.BlankPKM;
                 pk.Species = 25;
-                pk.Language = (int)LanguageID.English;
+                pk.Language = (byte)LanguageID.English;
                 pk.CurrentLevel = 5;
                 pk.Move1 = 84; // Impactrueno
                 pk.PID = Util.Rand32();
-                pk.ClearNickname();
+                pk.SetDefaultNickname();
                 pk.Heal();
                 pk.RefreshChecksum();
                 Pane = pk;

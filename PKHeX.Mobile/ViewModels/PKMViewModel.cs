@@ -31,7 +31,7 @@ namespace PKHeX.ViewModels
             FeatureFlags = new FeatureFlags(pkm);
 
             level = Data.CurrentLevel;
-            gameGroup = GameUtil.GetMetLocationVersionGroup((GameVersion)Data.Version);
+            gameGroup = GameUtil.GetMetLocationVersionGroup(Data.Version);
             RefreshMetLocations();
             RefreshAbilities();
             RefreshForms();
@@ -87,7 +87,7 @@ namespace PKHeX.ViewModels
                     if (delayMs > 0)
                         await Task.Delay(delayMs, cts.Token);
                     var la = new LegalityAnalysis(clone);
-                    var report = la.Report();
+                    var report = la.Report(GameInfo.CurrentLanguage);
                     var moves = Enumerable.Range(0, 4).Select(i => i < la.Info.Moves.Length && !la.Info.Moves[i].Valid).ToArray();
                     if (cts.IsCancellationRequested)
                         return;
@@ -162,16 +162,16 @@ namespace PKHeX.ViewModels
                 if (Data.Species == value || value <= 0)
                     return;
                 bool nicknamed = Data.IsNicknamed;
-                Data.Species = value;
+                Data.Species = (ushort)value;
                 if (!nicknamed)
-                    Data.ClearNickname();
+                    Data.SetDefaultNickname();
                 RefreshForms();
                 if (Data.Form >= Forms.Count)
                     Data.Form = 0;
                 RefreshAbilities();
                 if (Abilities.Count != 0)
                     Data.RefreshAbility(Math.Min(AbilityIndex, Abilities.Count - 1));
-                Data.CurrentLevel = level; // la experiencia depende de la curva de crecimiento
+                Data.CurrentLevel = (byte)level; // la experiencia depende de la curva de crecimiento
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(Forms));
                 OnPropertyChanged(nameof(HasForms));
@@ -191,11 +191,11 @@ namespace PKHeX.ViewModels
             {
                 if (Data.Form == value)
                     return;
-                Data.Form = value;
+                Data.Form = (byte)value;
                 RefreshAbilities();
                 if (Abilities.Count != 0)
                     Data.RefreshAbility(Math.Min(AbilityIndex, Abilities.Count - 1));
-                Data.CurrentLevel = level;
+                Data.CurrentLevel = (byte)level;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(Abilities));
                 OnPropertyChanged(nameof(AbilityIndex));
@@ -224,15 +224,15 @@ namespace PKHeX.ViewModels
                 if (level == value)
                     return;
                 level = value;
-                Data.CurrentLevel = value;
+                Data.CurrentLevel = (byte)value;
                 OnPropertyChanged();
                 Changed();
             }
         }
 
-        public int Friendship { get => Data.CurrentFriendship; set => Set(value, p => p.CurrentFriendship, (p, v) => p.CurrentFriendship = v); }
+        public int Friendship { get => Data.CurrentFriendship; set => Set(value, p => p.CurrentFriendship, (p, v) => p.CurrentFriendship = (byte)v); }
         public int Item { get => Data.HeldItem; set => Set(value, p => p.HeldItem, (p, v) => p.HeldItem = v, true); }
-        public int Nature { get => Data.Nature; set => Set(value, p => p.Nature, (p, v) => p.Nature = v); }
+        public int Nature { get => (int)Data.Nature; set => Set(value, p => (int)p.Nature, (p, v) => p.Nature = (Nature)v); }
 
         public string Nickname
         {
@@ -257,7 +257,7 @@ namespace PKHeX.ViewModels
                 if (Data.IsNicknamed == value)
                     return;
                 if (!value)
-                    Data.ClearNickname();
+                    Data.SetDefaultNickname();
                 else
                     Data.IsNicknamed = true;
                 OnPropertyChanged();
@@ -288,12 +288,12 @@ namespace PKHeX.ViewModels
 
         public int Version
         {
-            get => Data.Version;
+            get => (int)Data.Version;
             set
             {
-                if (Data.Version == value)
+                if ((int)Data.Version == value)
                     return;
-                Data.Version = value;
+                Data.Version = (GameVersion)value;
                 OnPropertyChanged();
                 var group = GameUtil.GetMetLocationVersionGroup((GameVersion)value);
                 if (group != gameGroup)
@@ -302,9 +302,9 @@ namespace PKHeX.ViewModels
                     RefreshMetLocations();
                     OnPropertyChanged(nameof(MetLocations));
                     OnPropertyChanged(nameof(EggLocations));
-                    if (MetLocations.All(z => z.Value != Data.Met_Location) && MetLocations.Count != 0)
+                    if (MetLocations.All(z => z.Value != Data.MetLocation) && MetLocations.Count != 0)
                         MetLocation = MetLocations[0].Value;
-                    if (EggLocations.All(z => z.Value != Data.Egg_Location) && EggLocations.Count != 0)
+                    if (EggLocations.All(z => z.Value != Data.EggLocation) && EggLocations.Count != 0)
                         EggLocation = EggLocations[0].Value;
                 }
                 Changed();
@@ -318,25 +318,26 @@ namespace PKHeX.ViewModels
             {
                 if (Data.Ball == value)
                     return;
-                Data.Ball = value;
+                Data.Ball = (byte)value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(BallSprite));
                 Changed();
             }
         }
 
-        public int MetLevel { get => Data.Met_Level; set => Set(value, p => p.Met_Level, (p, v) => p.Met_Level = v); }
-        public int MetLocation { get => Data.Met_Location; set => Set(value, p => p.Met_Location, (p, v) => p.Met_Location = v); }
-        public int EggLocation { get => Data.Egg_Location; set => Set(value, p => p.Egg_Location, (p, v) => p.Egg_Location = v); }
+        public int MetLevel { get => Data.MetLevel; set => Set(value, p => p.MetLevel, (p, v) => p.MetLevel = (byte)v); }
+        public int MetLocation { get => Data.MetLocation; set => Set(value, p => p.MetLocation, (p, v) => p.MetLocation = (ushort)v); }
+        public int EggLocation { get => Data.EggLocation; set => Set(value, p => p.EggLocation, (p, v) => p.EggLocation = (ushort)v); }
 
         public DateTime MetDate
         {
-            get => Data.MetDate ?? new DateTime(2000, 1, 1);
+            get => Data.MetDate?.ToDateTime(TimeOnly.MinValue) ?? new DateTime(2000, 1, 1);
             set
             {
-                if (value == Data.MetDate)
+                var d = DateOnly.FromDateTime(value);
+                if (d == Data.MetDate)
                     return;
-                Data.MetDate = value;
+                Data.MetDate = d;
                 OnPropertyChanged();
                 Changed();
             }
@@ -344,12 +345,13 @@ namespace PKHeX.ViewModels
 
         public DateTime EggMetDate
         {
-            get => Data.EggMetDate ?? new DateTime(2000, 1, 1);
+            get => Data.EggMetDate?.ToDateTime(TimeOnly.MinValue) ?? new DateTime(2000, 1, 1);
             set
             {
-                if (value == Data.EggMetDate)
+                var d = DateOnly.FromDateTime(value);
+                if (d == Data.EggMetDate)
                     return;
-                Data.EggMetDate = value;
+                Data.EggMetDate = d;
                 OnPropertyChanged();
                 Changed();
             }
@@ -359,10 +361,10 @@ namespace PKHeX.ViewModels
 
         #region Movimientos
 
-        public int Move1 { get => Data.Move1; set => Set(value, p => p.Move1, (p, v) => p.Move1 = v); }
-        public int Move2 { get => Data.Move2; set => Set(value, p => p.Move2, (p, v) => p.Move2 = v); }
-        public int Move3 { get => Data.Move3; set => Set(value, p => p.Move3, (p, v) => p.Move3 = v); }
-        public int Move4 { get => Data.Move4; set => Set(value, p => p.Move4, (p, v) => p.Move4 = v); }
+        public int Move1 { get => Data.Move1; set => Set(value, p => p.Move1, (p, v) => p.Move1 = (ushort)v); }
+        public int Move2 { get => Data.Move2; set => Set(value, p => p.Move2, (p, v) => p.Move2 = (ushort)v); }
+        public int Move3 { get => Data.Move3; set => Set(value, p => p.Move3, (p, v) => p.Move3 = (ushort)v); }
+        public int Move4 { get => Data.Move4; set => Set(value, p => p.Move4, (p, v) => p.Move4 = (ushort)v); }
 
         public int PPUps1 { get => Data.Move1_PPUps; set => Set(value, p => p.Move1_PPUps, (p, v) => p.Move1_PPUps = v); }
         public int PPUps2 { get => Data.Move2_PPUps; set => Set(value, p => p.Move2_PPUps, (p, v) => p.Move2_PPUps = v); }
@@ -412,12 +414,12 @@ namespace PKHeX.ViewModels
 
         public string OT_Name
         {
-            get => Data.OT_Name;
+            get => Data.OriginalTrainerName;
             set
             {
-                if (Data.OT_Name == value)
+                if (Data.OriginalTrainerName == value)
                     return;
-                Data.OT_Name = value;
+                Data.OriginalTrainerName = value;
                 OnPropertyChanged();
                 Changed();
             }
@@ -425,19 +427,19 @@ namespace PKHeX.ViewModels
 
         public string HT_Name
         {
-            get => Data.HT_Name;
+            get => Data.HandlingTrainerName;
             set
             {
-                if (Data.HT_Name == value)
+                if (Data.HandlingTrainerName == value)
                     return;
-                Data.HT_Name = value;
+                Data.HandlingTrainerName = value;
                 OnPropertyChanged();
                 Changed();
             }
         }
 
-        public int TID { get => Data.TID; set => Set(value, p => p.TID, (p, v) => p.TID = v, true); }
-        public int SID { get => Data.SID; set => Set(value, p => p.SID, (p, v) => p.SID = v, true); }
+        public int TID { get => Data.TID16; set => Set(value, p => p.TID16, (p, v) => p.TID16 = (ushort)v, true); }
+        public int SID { get => Data.SID16; set => Set(value, p => p.SID16, (p, v) => p.SID16 = (ushort)v, true); }
 
         #endregion
 
@@ -451,7 +453,7 @@ namespace PKHeX.ViewModels
 
         private void RefreshForms()
         {
-            var list = FormConverter.GetFormList(Data.Species, GameInfo.Strings.types, GameInfo.Strings.forms, GameInfo.GenderSymbolASCII, Data.Format);
+            var list = FormConverter.GetFormList(Data.Species, GameInfo.Strings.types, GameInfo.Strings.forms, GameInfo.GenderSymbolASCII, Data.Context);
             Forms = list.Length == 0
                 ? new List<ComboItem> { new("(Normal)", 0) }
                 : list.Select((z, i) => new ComboItem(string.IsNullOrWhiteSpace(z) ? "(Normal)" : z, i)).ToList();
@@ -459,14 +461,14 @@ namespace PKHeX.ViewModels
 
         private void RefreshAbilities()
         {
-            var list = GameInfo.FilteredSources.GetAbilityList(Data);
+            var list = GameInfo.FilteredSources.GetAbilityList(Data.PersonalInfo);
             Abilities = list.Select((z, i) => new ComboItem(z.Text, i)).ToList();
         }
 
         private void RefreshMetLocations()
         {
-            MetLocations = GameInfo.GetLocationList((GameVersion)Data.Version, Data.Format).ToList();
-            EggLocations = GameInfo.GetLocationList((GameVersion)Data.Version, Data.Format, true).ToList();
+            MetLocations = GameInfo.GetLocationList(Data.Version, Data.Context).ToList();
+            EggLocations = GameInfo.GetLocationList(Data.Version, Data.Context, true).ToList();
         }
     }
 }

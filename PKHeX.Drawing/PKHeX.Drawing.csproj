@@ -7,13 +7,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Todas las imágenes como recursos incrustados (antes eran ~3500 líneas listadas a mano). -->
+    <!--
+      Sprites del PKHeX oficial (PKHeX.Drawing.PokeSprite / PKHeX.Drawing.Misc, GPLv3) en la versión 26.10.18.
+      Cada imagen se incrusta con su nombre de archivo como identificador, igual que en los .resx del original
+      (b_25, bitem_1, _ball4, box_wp01sv...). Los iconos de juego llevan el prefijo "game_".
+    -->
     <None Remove="Images\**\*.png" />
-    <EmbeddedResource Include="Images\**\*.png" />
+    <EmbeddedResource Include="Images\**\*.png" Exclude="Images\games\*.png" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="Images\games\*.png" LogicalName="game_%(Filename)" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="PKHeX.Core" Version="21.8.6" />
+    <PackageReference Include="PKHeX.Core" Version="26.10.18" />
     <PackageReference Include="SkiaSharp" Version="4.158.0" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>

@@ -52,7 +52,7 @@
                         <Switch IsToggled="{Binding IsNicknamed}" VerticalOptions="Center" />
                         <Label Text="Mote" Style="{StaticResource Field}" />
                     </HorizontalStackLayout>
-                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding Nickname}" MaxLength="{Binding Data.NickLength}" />
+                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding Nickname}" MaxLength="{Binding Data.MaxStringLengthNickname}" />
 
                     <Label Grid.Row="1" Grid.Column="0" Text="Nivel" Style="{StaticResource Field}" />
                     <controls:NumberField Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="100" Value="{Binding CurrentLevel}" />
@@ -176,10 +176,10 @@
                 <!-- ===== Entrenador ===== -->
                 <Grid x:Name="P4" IsVisible="False" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
                     <Label Grid.Row="0" Grid.Column="0" Text="Entrenador (OT)" Style="{StaticResource Field}" />
-                    <Entry Grid.Row="0" Grid.Column="1" Text="{Binding OT_Name}" MaxLength="{Binding Data.OTLength}" />
+                    <Entry Grid.Row="0" Grid.Column="1" Text="{Binding OT_Name}" MaxLength="{Binding Data.MaxStringLengthTrainer}" />
 
                     <Label Grid.Row="0" Grid.Column="2" Text="Último entrenador (HT)" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Handler}" />
-                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding HT_Name}" MaxLength="{Binding Data.OTLength}" IsVisible="{Binding FeatureFlags.Handler}" />
+                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding HT_Name}" MaxLength="{Binding Data.MaxStringLengthTrainer}" IsVisible="{Binding FeatureFlags.Handler}" />
 
                     <Label Grid.Row="1" Grid.Column="0" Text="ID (TID)" Style="{StaticResource Field}" />
                     <controls:NumberField Grid.Row="1" Grid.Column="1" ShowButtons="False" Maximum="65535" Value="{Binding TID}" />

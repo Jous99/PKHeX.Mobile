@@ -489,8 +489,8 @@ namespace PKHeX.Mobile.Views
         private async void B_Inventory_All_Click(object sender, EventArgs e)
         {
             var sav = VM.SAV;
-            var items = sav.Inventory;
-            if (items.Count == 0)
+            var bag = sav.Inventory;
+            if (bag.Pouches.Count == 0)
             {
                 await Dialogs.Alert("Esta partida no tiene un inventario editable.");
                 return;
@@ -501,10 +501,9 @@ namespace PKHeX.Mobile.Views
                 InventoryType.Items, InventoryType.Balls, InventoryType.BattleItems,
                 InventoryType.Berries, InventoryType.Candy, InventoryType.MailItems,
             };
-            foreach (var p in items.Where(z => types.Contains(z.Type)))
-                p.GiveAllItems(sav);
-
-            sav.Inventory = items;
+            foreach (var pouch in bag.Pouches.Where(z => types.Contains(z.Type)))
+                pouch.GiveAllItems(bag);
+            bag.CopyTo(sav);
             VM.Dirty = true;
             await Dialogs.Alert("Se han dado todos los objetos (donde corresponde).", "Actualizado");
         }
@@ -582,45 +581,28 @@ namespace PKHeX.Mobile.Views
         {
             if (pk == null || pk.Species == 0)
                 return;
-            var report = await Task.Run(() => new LegalityAnalysis(pk).Report());
+            var report = await Task.Run(() => new LegalityAnalysis(pk).Report(GameInfo.CurrentLanguage));
             CompanionScreen.ShowPokemon($"Legalidad: {pk.Nickname}", pk.Sprite(), report);
             await Dialogs.Alert(report, $"Legalidad de {pk.Nickname}");
         }
 
-        private static async Task<PKM> Legalize(PKM pk)
+        private async Task<PKM> Legalize(PKM pk)
         {
             if (pk == null || pk.Species == 0)
                 return null;
             string message = null;
-            var result = await Task.Run(() =>
-            {
-                try
-                {
-                    if (new LegalityAnalysis(pk).Valid)
-                    {
-                        message = "Ya es legal.";
-                        return null;
-                    }
-                    var legal = pk.Clone().Legalize();
-                    legal.RefreshChecksum();
-                    if (new LegalityAnalysis(legal).Valid)
-                        return legal;
-                    message = "No se pudo legalizar.";
-                    return null;
-                }
-                catch (Exception ex)
-                {
-                    message = $"No se pudo legalizar: {ex.Message}";
-                    return (PKM)null;
-                }
-            });
-            if (message != null)
+            var result = await Task.Run(() => LegalizeUtil.TryLegalize(pk, VM.SAV, out message));
+            if (result == null && message != null)
                 await Dialogs.Alert(message);
             return result;
         }
 
         private static Task ExportToClipboard(PKM pk)
-            => DataUtil.SetClipboardText(Convert.ToBase64String(pk.DecryptedPartyData), "Datos del PKM copiados al portapapeles (base64).");
+        {
+            var data = new byte[pk.SIZE_PARTY];
+            pk.WriteDecryptedDataParty(data);
+            return DataUtil.SetClipboardText(Convert.ToBase64String(data), "Datos del PKM copiados al portapapeles (base64).");
+        }
 
         private async Task<PKM> ImportFromClipboard()
         {
@@ -630,16 +612,16 @@ namespace PKHeX.Mobile.Views
             try
             {
                 var data = Convert.FromBase64String(txt.Trim());
-                var pkm = PKMConverter.GetPKMfromBytes(data, VM.SAV.Generation);
+                var pkm = EntityFormat.GetFromBytes(data, VM.SAV.Context);
                 if (pkm == null)
                 {
                     await Dialogs.Alert("El portapapeles no contiene un PKM válido.");
                     return null;
                 }
-                var converted = PKMConverter.ConvertToType(pkm, VM.SAV.PKMType, out var c);
+                var converted = EntityConverter.ConvertToType(pkm, VM.SAV.PKMType, out var c);
                 if (converted == null)
                 {
-                    await Dialogs.Alert(c);
+                    await Dialogs.Alert($"No se puede convertir a esta partida: {c}");
                     return null;
                 }
                 return converted;
@@ -658,15 +640,13 @@ namespace PKHeX.Mobile.Views
                 return null;
 
             var set = new ShowdownSet(txt);
-            if (set.Species <= 0)
+            if (set.Species == 0)
             {
                 await Dialogs.Alert("No se encontró un set de Showdown válido en el portapapeles.");
                 return null;
             }
 
             var pkm = template.Clone();
-            if (set.Nickname?.Length > pkm.NickLength)
-                set.Nickname = set.Nickname[..pkm.NickLength];
             pkm.ApplySetDetails(set);
             pkm.RefreshChecksum();
             return pkm;

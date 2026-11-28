@@ -3,174 +3,110 @@ using SkiaSharp;
 
 namespace PKHeX.Drawing
 {
+    /// <summary>
+    /// Sprites de Pokémon, Poké Balls y huecos de caja.
+    /// Adaptado a SkiaSharp de SpriteUtil de kwsch/PKHeX 26.10.18 (GPLv3).
+    /// </summary>
     public static class SpriteUtil
     {
-        public static ISpriteBuilder<SKBitmap> Spriter { get; set; } = new SpriteBuilder();
+        public static readonly SpriteBuilder Spriter = new();
 
-        public static SKBitmap GetBallSprite(int ball)
-        {
-            string resource = SpriteName.GetResourceStringBall(ball);
-            return SpriteBuilder.LoadBitmapResource("ball." + resource) ?? SpriteBuilder.LoadBitmapResource("ball._ball4"); // Poké Ball (default)
-        }
-
-        public static SKBitmap GetSprite(int species, int form, int gender, uint formarg, int item, bool isegg, bool shiny, int generation = -1, bool isBoxBGRed = false)
-        {
-            return Spriter.GetSprite(species, form, gender, formarg, item, isegg, shiny, generation, isBoxBGRed);
-        }
-
-        public static SKBitmap GetRibbonSprite(string name)
-        {
-            var resource = name.Replace("CountG3", "G3").ToLower();
-            return SpriteBuilder.LoadBitmapResource("ribbon." + resource);
-        }
-
-        public static SKBitmap GetRibbonSprite(string name, int max, int value)
-        {
-            var resource = GetRibbonSpriteName(name, max, value);
-            return SpriteBuilder.LoadBitmapResource("ribbon." + resource);
-        }
-
-        private static string GetRibbonSpriteName(string name, int max, int value)
-        {
-            if (max != 4) // Memory
-            {
-                var sprite = name.ToLower();
-                if (max == value)
-                    return sprite + "2";
-                return sprite;
-            }
-
-            // Count ribbons
-            string n = name.Replace("Count", string.Empty).ToLower();
-            return value switch
-            {
-                2 => (n + "super"),
-                3 => (n + "hyper"),
-                4 => (n + "master"),
-                _ => n
-            };
-        }
-
-        public static SKBitmap GetTypeSprite(int type, int generation = PKX.Generation)
-        {
-            if (generation <= 2)
-                type = (int)((MoveType)type).GetMoveTypeGeneration(generation);
-            return SpriteBuilder.LoadBitmapResource($"type.type_icon_{type:00}");
-        }
-
-        private static SKBitmap GetSprite(MysteryGift gift)
-        {
-            if (gift.Empty)
-                return null;
-
-            var img = GetBaseImage(gift);
-            if (gift.GiftUsed)
-                img = ImageUtil.ChangeOpacity(img, 0.3);
-            return img;
-        }
-
-        private static SKBitmap GetBaseImage(MysteryGift gift)
-        {
-            if (gift.IsEgg && gift.Species == 490) // Manaphy Egg
-                return SpriteBuilder.LoadBitmapResource("pkm.490_e");
-            if (gift.IsPokémon)
-                return GetSprite(gift.Species, gift.Form, gift.Gender, 0, gift.HeldItem, gift.IsEgg, gift.IsShiny, gift.Generation);
-            if (gift.IsItem)
-            {
-                int item = gift.ItemID;
-                if (Legal.ZCrystalDictionary.TryGetValue(item, out int value))
-                    item = value;
-                return SpriteBuilder.LoadBitmapResource($"item.item_{item}") ?? SpriteBuilder.LoadBitmapResource("bag.Bag_Key");
-            }
-            return SpriteBuilder.LoadBitmapResource("pkm.unknown");
-        }
-
-        private static SKBitmap GetSprite(PKM pk, bool isBoxBGRed = false)
-        {
-            var formarg = pk is IFormArgument f ? f.FormArgument : 0;
-            var img = GetSprite(pk.Species, pk.Form, pk.Gender, formarg, pk.SpriteItem, pk.IsEgg, pk.IsShiny, pk.Format, isBoxBGRed);
-            if (pk is IShadowPKM s && s.Purification > 0)
-            {
-                const int Lugia = 249;
-                if (pk.Species == Lugia) // show XD shadow sprite
-                    img = Spriter.GetSprite(SpriteBuilder.LoadBitmapResource("pkm.249x"), Lugia, pk.HeldItem, pk.IsEgg, pk.IsShiny, pk.Format, isBoxBGRed);
-                GetSpriteGlow(img, 75, 0, 130, out var pixels, true);
-                var glowImg = img.Copy();
-                ImageUtil.SetBitmapData(glowImg, pixels);
-                img = ImageUtil.LayerImage(glowImg, img, 0, 0);
-            }
-            return img;
-        }
-
-        private static SKBitmap GetWallpaper(SaveFile sav, int box)
-        {
-            string s = BoxWallpaper.GetWallpaperResourceName(sav.Version, sav.GetBoxWallpaper(box));
-            var folder = s[8..];
-            s = $"box.{folder}.{s}";
-            return SpriteBuilder.LoadBitmapResource(s) ?? SpriteBuilder.LoadBitmapResource("box.xy.box_wp16xy");
-        }
-
-        private static SKBitmap GetSprite(PKM pk, SaveFile sav, int box, int slot, bool flagIllegal = false)
-        {
-            if (!pk.Valid)
-                return null;
-
-            bool inBox = (uint)slot < MaxSlotCount;
-            bool empty = pk.Species == 0;
-            var sprite = empty ? null : pk.Sprite(isBoxBGRed: inBox && BoxWallpaper.IsWallpaperRed(sav.Version, sav.GetBoxWallpaper(box)));
-
-            if (!empty && flagIllegal)
-            {
-                var la = new LegalityAnalysis(pk, sav.Personal, box != -1 ? SlotOrigin.Box : SlotOrigin.Party);
-                if (!la.Valid)
-                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.LoadBitmapResource("warn"), 0, FlagIllegalShiftY);
-            }
-            if (inBox) // in box
-            {
-                var flags = sav.GetSlotFlags(box, slot);
-                if (flags.HasFlagFast(StorageSlotFlag.Locked))
-                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.LoadBitmapResource("misc.locked"), SlotLockShiftX, 0);
-                int team = flags.IsBattleTeam();
-                if (team >= 0)
-                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.LoadBitmapResource("misc.team"), SlotTeamShiftX, 0);
-                int party = flags.IsParty();
-                if (party >= 0)
-                    sprite = ImageUtil.LayerImage(sprite, PartyMarks[party], PartyMarkShiftX, 0);
-                if (flags.HasFlagFast(StorageSlotFlag.Starter))
-                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.LoadBitmapResource("misc.starter"), 0, 0);
-            }
-
-            return sprite;
-        }
-
-        private const int MaxSlotCount = 30; // slots in a box
-        private const int SpriteWidth = 68;
-        private const int SpriteHeight = 56;
+        private const int MaxSlotCount = 30; // huecos por caja
+        private const int SpriteWidth = SpriteBuilder.Width;
+        private const int SpriteHeight = SpriteBuilder.Height;
         private const int PartyMarkShiftX = SpriteWidth - 16;
         private const int SlotLockShiftX = SpriteWidth - 14;
         private const int SlotTeamShiftX = SpriteWidth - 19;
         private const int FlagIllegalShiftY = SpriteHeight - 16;
 
-        private static readonly SKBitmap[] PartyMarks =
-        {
-            SpriteBuilder.LoadBitmapResource("misc.party1"),
-            SpriteBuilder.LoadBitmapResource("misc.party2"),
-            SpriteBuilder.LoadBitmapResource("misc.party3"),
-            SpriteBuilder.LoadBitmapResource("misc.party4"),
-            SpriteBuilder.LoadBitmapResource("misc.party5"),
-            SpriteBuilder.LoadBitmapResource("misc.party6"),
-        };
+        /// <summary> Franja superior con el color del teratipo (Escarlata/Púrpura). </summary>
+        public static bool ShowTeraType { get; set; } = true;
+        private const int TeraStripeThickness = 4;
+        private const byte TeraStripeOpacity = 0xC0;
 
-        public static void GetSpriteGlow(PKM pk, byte[] bgr, out byte[] pixels, out SKBitmap baseSprite, bool forceHollow = false)
+        public static void Initialize(SaveFile sav) => Spriter.Initialize(sav);
+
+        public static SKBitmap GetBallSprite(byte ball)
+            => SpriteBuilder.Load(SpriteName.GetResourceStringBall(ball)) ?? SpriteBuilder.Load("_ball4"); // Poké Ball por defecto
+
+        public static SKBitmap GetSprite(ushort species, byte form, byte gender, uint formarg, int item, bool isegg, Shiny shiny, EntityContext context = EntityContext.None)
+            => Spriter.GetSprite(species, form, gender, formarg, item, isegg, shiny, context);
+
+        private static SKBitmap GetSprite(PKM pk)
         {
-            GetSpriteGlow(pk, bgr[0], bgr[1], bgr[2], out pixels, out baseSprite, forceHollow);
+            var formarg = pk is IFormArgument f ? f.FormArgument : 0;
+            var shiny = ShinyExtensions.GetType(pk);
+
+            var img = GetSprite(pk.Species, pk.Form, pk.Gender, formarg, pk.SpriteItem, pk.IsEgg, shiny, pk.Context);
+            if (pk is IShadowCapture { IsShadow: true })
+            {
+                const ushort Lugia = (int)Species.Lugia;
+                if (pk.Species is Lugia) // sprite oscuro de XD
+                    img = Spriter.GetSprite(SpriteBuilder.ShadowLugia, Lugia, pk.SpriteItem, pk.IsEgg, shiny, pk.Context);
+
+                GetSpriteGlow(pk, 75, 0, 130, out var pixels, out var baseSprite, true);
+                var glowImg = ImageUtil.GetBitmap(pixels, baseSprite.Width, baseSprite.Height);
+                return ImageUtil.LayerImage(glowImg, img, 0, 0);
+            }
+            if (pk is IGigantamaxReadOnly { CanGigantamax: true })
+            {
+                var gm = SpriteBuilder.Load("dyna");
+                return ImageUtil.LayerImage(img, gm, (img.Width - gm.Width) / 2, 0);
+            }
+            if (pk is IAlphaReadOnly { IsAlpha: true })
+                return ImageUtil.LayerImage(img, SpriteBuilder.Load("alpha_alt"), SlotTeamShiftX, 0);
+            return img;
+        }
+
+        /// <summary>
+        /// Sprite de un hueco: marca de ilegal, franja de teratipo y marcas de caja (bloqueado, equipo...).
+        /// </summary>
+        private static SKBitmap GetSprite(PKM pk, SaveFile sav, int box, int slot, bool flagIllegal)
+        {
+            bool inBox = (uint)slot < MaxSlotCount && box >= 0;
+            bool empty = pk.Species == 0;
+            var sprite = empty ? Spriter.None : pk.Sprite();
+
+            if (!empty)
+            {
+                if (ShowTeraType && pk is ITeraType t && TeraTypeUtil.IsOverrideValid((byte)t.TeraType))
+                    sprite = ImageUtil.WithTopStripe(sprite, TypeColor.GetTeraSpriteColor((byte)t.TeraType), TeraStripeThickness, TeraStripeOpacity);
+
+                if (flagIllegal)
+                {
+                    var storage = inBox ? StorageSlotType.Box : StorageSlotType.Party;
+                    var la = pk.GetType() == sav.PKMType
+                        ? new LegalityAnalysis(pk, sav.Personal, storage)
+                        : new LegalityAnalysis(pk, pk.PersonalInfo, storage);
+                    if (!la.Valid)
+                        sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.Load("warn"), 0, FlagIllegalShiftY);
+                    else if (pk.Format >= 8 && MoveInfo.IsDummiedMoveAny(pk))
+                        sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.Load("hint"), 0, FlagIllegalShiftY);
+                }
+            }
+
+            if (inBox)
+            {
+                var flags = sav.GetBoxSlotFlags(box, slot);
+                if (flags.IsBattleTeam() >= 0)
+                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.Load("team"), SlotTeamShiftX, 0);
+                if (flags.HasFlag(StorageSlotSource.Locked))
+                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.Load("locked"), SlotLockShiftX, 0);
+                int party = flags.IsParty();
+                if (party >= 0)
+                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.Load($"party{party + 1}"), PartyMarkShiftX, 0);
+                if (flags.HasFlag(StorageSlotSource.Starter))
+                    sprite = ImageUtil.LayerImage(sprite, SpriteBuilder.Load("starter"), 0, 0);
+            }
+            return sprite;
         }
 
         public static void GetSpriteGlow(PKM pk, byte blue, byte green, byte red, out byte[] pixels, out SKBitmap baseSprite, bool forceHollow = false)
         {
             bool egg = pk.IsEgg;
             var formarg = pk is IFormArgument f ? f.FormArgument : 0;
-            baseSprite = GetSprite(pk.Species, pk.Form, pk.Gender, formarg, 0, egg, false, pk.Format);
+            var shiny = pk.IsShiny ? Shiny.Always : Shiny.Never;
+            baseSprite = GetSprite(pk.Species, pk.Form, pk.Gender, formarg, 0, egg, shiny, pk.Context);
             GetSpriteGlow(baseSprite, blue, green, red, out pixels, forceHollow || egg);
         }
 
@@ -182,22 +118,19 @@ namespace PKHeX.Drawing
                 ImageUtil.GlowEdges(pixels, blue, green, red, baseSprite.Width);
                 return;
             }
-
-            // If the SKBitmap has any transparency, any derived background will bleed into it.
-            // Need to undo any transparency values if any present.
-            // Remove opaque pixels from original SKBitmap, leaving only the glow effect pixels.
+            // Solo el halo: se quitan los píxeles opacos del sprite original.
             var original = (byte[])pixels.Clone();
             ImageUtil.SetAllUsedPixelsOpaque(pixels);
             ImageUtil.GlowEdges(pixels, blue, green, red, baseSprite.Width);
             ImageUtil.RemovePixels(pixels, original);
         }
 
-        // Extension Methods
-        public static SKBitmap WallpaperSKBitmap(this SaveFile sav, int box) => GetWallpaper(sav, box);
-        public static SKBitmap Sprite(this MysteryGift gift) => GetSprite(gift);
-        public static SKBitmap Sprite(this PKM pk, bool isBoxBGRed = false) => GetSprite(pk, isBoxBGRed);
+        // Métodos de extensión
+        public static SKBitmap Sprite(this PKM pk) => GetSprite(pk);
 
         public static SKBitmap Sprite(this PKM pk, SaveFile sav, int box, int slot, bool flagIllegal = false)
             => GetSprite(pk, sav, box, slot, flagIllegal);
+
+        public static SKBitmap WallpaperSKBitmap(this SaveFile sav, int box) => WallpaperUtil.GetWallpaper(sav, box);
     }
 }

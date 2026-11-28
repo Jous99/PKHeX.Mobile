@@ -129,35 +129,23 @@ namespace PKHeX.Mobile.Views
         {
             VM.Data.RefreshChecksum();
             var pk = VM.Data.Clone();
-            var report = await Task.Run(() => new LegalityAnalysis(pk).Report());
+            var report = await Task.Run(() => new LegalityAnalysis(pk).Report(GameInfo.CurrentLanguage));
             await Dialogs.Alert(report, "Informe de legalidad");
         }
 
         private async void OnLegalize(object sender, EventArgs e)
         {
             var pk = VM.Data.Clone();
-            pk.RefreshChecksum();
-            var legal = await Task.Run(() =>
-            {
-                try
-                {
-                    var l = pk.Legalize();
-                    l.RefreshChecksum();
-                    return new LegalityAnalysis(l).Valid ? l : null;
-                }
-                catch (Exception)
-                {
-                    return null;
-                }
-            });
+            string message = null;
+            var legal = await Task.Run(() => LegalizeUtil.TryLegalize(pk, VM.SAV, out message));
             if (legal == null)
             {
-                await Dialogs.Alert("No se pudo legalizar este Pokémon.");
+                await Dialogs.Alert(message ?? "No se pudo legalizar este Pokémon.");
                 return;
             }
 
             // Se reabre el editor con el resultado legalizado, manteniendo el mismo destino.
-            legal.Data.CopyTo(VM.Data.Data, 0);
+            legal.Data.CopyTo(VM.Data.Data);
             VM.Data.RefreshChecksum();
             var newVM = new PKMViewModel(VM.Data, VM.SAV);
             newVM.MarkModified();

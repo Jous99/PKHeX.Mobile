@@ -22,7 +22,7 @@ namespace PKHeX.Mobile.Models
             Name = System.IO.Path.GetFileName(path);
             Folder = System.IO.Path.GetDirectoryName(path) ?? string.Empty;
             // El icono se prepara aquí (puede ejecutarse en segundo plano); el ImageSource se crea en la UI.
-            _icon = SpriteBuilder.GetGameIcon((GameVersion)file.Game) ?? SpriteBuilder.GetGameIcon(file.Version);
+            _icon = GameIcon.Get(file);
         }
 
         public string Path { get; }

@@ -14,6 +14,7 @@ namespace PKHeX
             InitializeComponent();
             UserAppTheme = AppTheme.Dark;
             ApplyLanguage(AppSettings.GameLanguage);
+            LegalizeUtil.Configure();
         }
 
         protected override Window CreateWindow(IActivationState activationState)
@@ -24,10 +25,8 @@ namespace PKHeX
         {
             GameInfo.CurrentLanguage = lang;
             GameInfo.Strings = GameInfo.GetStrings(lang);
-            // Igual que PKHeX de escritorio: sin esto, el análisis de cintas lanza KeyNotFoundException
-            // y "Legalizar" (AutoMod) fallaba siempre (también en el PKHeX.Mobile original).
-            RibbonStrings.ResetDictionary(GameInfo.Strings.ribbons);
-            ParseSettings.ChangeLocalizationStrings(GameInfo.Strings.movelist, GameInfo.Strings.specieslist);
+            // Desde PKHeX.Core 25+, los textos de legalidad se localizan solos (LegalityLocalizationSet):
+            // ya no hace falta inicializar RibbonStrings a mano como en 21.x.
         }
     }
 }

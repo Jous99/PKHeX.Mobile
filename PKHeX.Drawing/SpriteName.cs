@@ -1,62 +1,61 @@
-﻿using System.Collections.Generic;
+﻿using System;
 using System.Text;
 using PKHeX.Core;
+using static PKHeX.Core.Species;
 
 namespace PKHeX.Drawing
 {
+    /// <summary>
+    /// Nombres de recurso de los sprites. Adaptado de PKHeX.Drawing.PokeSprite (kwsch/PKHeX 26.10.18, GPLv3).
+    /// </summary>
     public static class SpriteName
     {
-        public static bool AllowShinySprite { get; set; }
+        /// <summary> Usar los sprites variocolor dedicados cuando existan (Big Shiny Sprites). </summary>
+        public static bool AllowShinySprite { get; set; } = true;
 
-        private const string Separator = "_";
-        private const string FormSeparator = "-";
-        private const string Cosplay = "c";
-        private const string Shiny = "s";
-        private const string GGStarter = "p";
+        private const char Separator = '_';
+        private const char Cosplay = 'c';
+        private const char Shiny = 's';
+        private const char GGStarter = 'p';
 
-        /// <summary>
-        /// Gets the resource name of the <see cref="Ball"/> sprite.
-        /// </summary>
-        public static string GetResourceStringBall(int ball) => $"_ball{ball}";
+        public static string GetResourceStringBall(byte ball) => $"_ball{ball}";
 
-        /// <summary>
-        /// Gets the resource name of the Pokémon sprite.
-        /// </summary>
-        public static string GetResourceStringSprite(int species, int form, int gender, uint formarg, int generation = PKX.Generation, bool shiny = false)
+        public static string GetResourceStringSprite(ushort species, byte form, byte gender, uint formarg, EntityContext context = Latest.Context, bool shiny = false)
         {
-            if (SpeciesDefaultFormSprite.Contains(species)) // Species who show their default sprite regardless of Form
+            if (SpeciesDefaultFormSprite.Contains(species))
                 form = 0;
 
-            var sb = new StringBuilder();
+            // En Leyendas Z-A, Xerneas siempre se muestra en su forma activa.
+            if (species == (ushort)Xerneas && context == EntityContext.Gen9a)
+                form = 1;
+
+            var sb = new StringBuilder(12);
             sb.Append(Separator).Append(species);
 
             if (form != 0)
             {
-                sb.Append(FormSeparator).Append(form);
+                sb.Append(Separator).Append(form);
 
-                if (species == (int)Species.Pikachu)
+                if (species == (ushort)Pikachu)
                 {
-                    if (generation == 6)
+                    if (context == EntityContext.Gen6)
                         sb.Append(Cosplay);
                     else if (form == 8)
                         sb.Append(GGStarter);
                 }
-                else if (species == (int)Species.Eevee)
+                else if (species == (ushort)Eevee && form == 1)
                 {
-                    if (form == 1)
-                        sb.Append(GGStarter);
+                    sb.Append(GGStarter);
                 }
             }
             if (gender == 1 && SpeciesGenderedSprite.Contains(species))
-            {
                 sb.Append('f');
-            }
 
-            if (species == (int)Species.Alcremie)
+            if (species == (ushort)Alcremie)
             {
                 if (form == 0)
-                    sb.Append(FormSeparator).Append(form);
-                sb.Append(FormSeparator).Append(formarg);
+                    sb.Append(Separator).Append(form);
+                sb.Append(Separator).Append(formarg);
             }
 
             if (shiny && AllowShinySprite)
@@ -64,35 +63,16 @@ namespace PKHeX.Drawing
             return sb.ToString();
         }
 
-        /// <summary>
-        /// Species that show their default Species sprite regardless of current <see cref="PKM.Form"/>
-        /// </summary>
-        private static readonly HashSet<int> SpeciesDefaultFormSprite = new HashSet<int>
-        {
-            (int)Species.Mothim,
-            (int)Species.Arceus,
-            (int)Species.Scatterbug,
-            (int)Species.Spewpa,
-            (int)Species.Rockruff,
-            (int)Species.Silvally,
-            (int)Species.Mimikyu,
-            (int)Species.Sinistea,
-            (int)Species.Polteageist,
-            (int)Species.Urshifu,
-        };
+        private static ReadOnlySpan<ushort> SpeciesDefaultFormSprite =>
+        [
+            (ushort)Mothim, (ushort)Scatterbug, (ushort)Spewpa, (ushort)Rockruff, (ushort)Mimikyu,
+            (ushort)Sinistea, (ushort)Polteageist, (ushort)Urshifu, (ushort)Dudunsparce,
+            (ushort)Poltchageist, (ushort)Sinistcha,
+        ];
 
-        /// <summary>
-        /// Species that show a <see cref="PKM.Gender"/> specific Sprite
-        /// </summary>
-        private static readonly HashSet<int> SpeciesGenderedSprite = new HashSet<int>
-        {
-            (int)Species.Pikachu,
-            (int)Species.Hippopotas,
-            (int)Species.Hippowdon,
-            (int)Species.Unfezant,
-            (int)Species.Frillish,
-            (int)Species.Jellicent,
-            (int)Species.Pyroar,
-        };
+        private static ReadOnlySpan<ushort> SpeciesGenderedSprite =>
+        [
+            (ushort)Hippopotas, (ushort)Hippowdon, (ushort)Unfezant, (ushort)Frillish, (ushort)Jellicent, (ushort)Pyroar,
+        ];
     }
 }

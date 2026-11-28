@@ -10,10 +10,26 @@ Pokémon core series save editor for Android, tailored for the **AYN Thor** hand
 
 Fork of [kwsch/PKHeX.Mobile](https://github.com/kwsch/PKHeX.Mobile), migrated from Xamarin.Forms (out of support since 2024) to **.NET 10 MAUI**.
 
-Supported files (everything PKHeX.Core handles):
-* Save files ("main", \*.sav, \*.dsv, \*.srm, \*.dat, \*.gci, \*.bin…)
-* Individual Pokémon entity files (.pk\*, \*.ck3, \*.xk3, \*.bk4, \*.pb7)
-* Transferring from one generation to another, converting formats along the way.
+Built on **PKHeX.Core 26.10.18**, so it edits saves from every game PKHeX supports:
+
+| Gen | Games |
+|---|---|
+| 1 | Red / Blue / Green / Yellow, Stadium |
+| 2 | Gold / Silver / Crystal, Stadium 2 |
+| 3 | Ruby / Sapphire, Emerald, FireRed / LeafGreen, Colosseum, XD, Box (GameCube memory cards too) |
+| 4 | Diamond / Pearl, Platinum, HeartGold / SoulSilver, Battle Revolution, My Pokémon Ranch |
+| 5 | Black / White, Black 2 / White 2 |
+| 6 | X / Y, Omega Ruby / Alpha Sapphire |
+| 7 | Sun / Moon, Ultra Sun / Ultra Moon, Let's Go Pikachu / Eevee |
+| 8 | Sword / Shield, Brilliant Diamond / Shining Pearl, Legends: Arceus |
+| 9 | Scarlet / Violet, Legends: Z-A |
+
+Pokémon Champions and Pokémon Winds / Waves are known to PKHeX.Core only as origin games: there is no save support
+for them in any PKHeX yet.
+
+Also supported: individual Pokémon files (.pk\*, \*.ck3, \*.xk3, \*.bk4, \*.pb7…) and transferring between
+generations, converting formats along the way. Switch saves must be decrypted ("main" from Checkpoint/JKSM or
+from an emulator).
 
 **We do not support or condone cheating at the expense of others. Do not use significantly hacked Pokémon in battle or in trades with those who are unaware hacked Pokémon are in use.**
 
@@ -130,8 +146,12 @@ uninstall before installing each new version (and lose the app settings).
 
 ## Notes
 
-* PKHeX.Core stays at version 21.8.6 because `deps/PKHeX.Core.AutoMod.dll` (Legalize) is built against it.
-  Updating to a recent PKHeX.Core (newer games) also requires a matching AutoMod build.
+* **Legalize** uses AutoMod from the `external/PKHeX-Plugins` git submodule
+  ([santacrab2/PKHeX-Plugins](https://github.com/santacrab2/PKHeX-Plugins), MIT), pinned to the release that matches
+  PKHeX.Core. Clone with `git clone --recursive` (or run `git submodule update --init`; `build.ps1` does it for you).
+  To update: bump `PKHeX.Core` in both `.csproj` files and move the submodule to the matching PKHeX-Plugins tag.
+  If AutoMod cannot find a legal encounter, the Pokémon is left unchanged and the reason is shown.
+* Sprites come from PKHeX (`PKHeX.Drawing.PokeSprite` / `PKHeX.Drawing.Misc`, 26.10.18, GPLv3), ported to SkiaSharp.
 * The bottom screen is detected automatically; if the system reserves it for another app, PKHeX keeps working
   on the top screen.
 * The in-app UI is in Spanish; game data (species, moves, items…) follows the language chosen in Settings.

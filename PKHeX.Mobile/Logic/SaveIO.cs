@@ -78,7 +78,7 @@ namespace PKHeX.Mobile.Logic
             long len;
             try { len = fi.Length; }
             catch (Exception) { return false; }
-            return len is > 0 and <= MaxSaveSize && SaveUtil.IsSizeValid((int)len);
+            return len is > 0 and <= MaxSaveSize && SaveUtil.IsSizeValid(len);
         }
 
         public static SaveFile TryGetSaveFile(string filePath)
@@ -88,7 +88,8 @@ namespace PKHeX.Mobile.Logic
                 var data = File.ReadAllBytes(filePath);
                 if (!SaveUtil.IsSizeValid(data.Length))
                     return null;
-                var sav = SaveUtil.GetVariantSAV(data);
+                var sav = SaveUtil.GetSaveFile(data, filePath);
+                // En PKHeX.Core 26 la ruta no se asigna sola: sin ella no hay "guardar en el sitio" ni deduplicado.
                 sav?.Metadata.SetExtraInfo(filePath);
                 return sav;
             }
@@ -109,7 +110,7 @@ namespace PKHeX.Mobile.Logic
 
                 await using var stream = await file.OpenReadAsync();
                 var len = stream.Length;
-                if (len > MaxSaveSize || !SaveUtil.IsSizeValid((int)len))
+                if (len > MaxSaveSize || !SaveUtil.IsSizeValid(len))
                 {
                     await Dialogs.Alert("El archivo no tiene el tamaño de una partida compatible.");
                     return null;
@@ -117,7 +118,7 @@ namespace PKHeX.Mobile.Logic
 
                 var data = new byte[len];
                 await stream.ReadExactlyAsync(data);
-                var sav = SaveUtil.GetVariantSAV(data);
+                var sav = SaveUtil.GetSaveFile(data, file.FullPath);
                 if (sav == null)
                 {
                     await Dialogs.Alert("No se reconoce el formato de la partida.");
@@ -156,7 +157,7 @@ namespace PKHeX.Mobile.Logic
             var path = sav.Metadata.FilePath;
             try
             {
-                var data = sav.Write();
+                var data = sav.Write().ToArray();
                 await Task.Run(() =>
                 {
                     SaveBackup(sav);
@@ -190,7 +191,7 @@ namespace PKHeX.Mobile.Logic
             var path = Path.Combine(folder, name);
             try
             {
-                var data = sav.Write();
+                var data = sav.Write().ToArray();
                 await Task.Run(() =>
                 {
                     Directory.CreateDirectory(folder);
@@ -207,15 +208,21 @@ namespace PKHeX.Mobile.Logic
             }
         }
 
+        /// <summary>
+        /// Copia el archivo original del disco a /PKHeX/backups antes de escribir (una por estado original).
+        /// </summary>
         private static void SaveBackup(SaveFile sav)
         {
             try
             {
+                var original = sav.Metadata.FilePath;
+                if (string.IsNullOrEmpty(original) || !File.Exists(original))
+                    return;
                 Directory.CreateDirectory(AppSettings.BackupFolder);
-                var bakName = Path.Combine(AppSettings.BackupFolder, Util.CleanFileName(sav.Metadata.BAKName));
+                var bakName = sav.Metadata.GetBackupFileName(AppSettings.BackupFolder);
                 if (File.Exists(bakName))
                     return; // ya existe copia de este estado original
-                File.WriteAllBytes(bakName, sav.State.BAK);
+                File.Copy(original, bakName);
             }
             catch (Exception ex)
             {

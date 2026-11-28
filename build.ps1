@@ -15,6 +15,12 @@ $props = @()
 if (Test-Path (Join-Path $T 'jdk')) { $props += "-p:JavaSdkDirectory=$(Join-Path $T 'jdk')" }
 if (Test-Path (Join-Path $T 'android-sdk')) { $props += "-p:AndroidSdkDirectory=$(Join-Path $T 'android-sdk')" }
 
+# AutoMod (Legalizar) vive en el submódulo external/PKHeX-Plugins.
+if (-not (Test-Path (Join-Path $PSScriptRoot 'external\PKHeX-Plugins\PKHeX.Core.AutoMod\PKHeX.Core.AutoMod.csproj'))) {
+    git -C $PSScriptRoot submodule update --init --recursive
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
 $config = if ($Debug) { 'Debug' } else { 'Release' }
 $proj = Join-Path $PSScriptRoot 'PKHeX.Mobile\PKHeX.Mobile.csproj'
 $out = Join-Path $PSScriptRoot 'artifacts'

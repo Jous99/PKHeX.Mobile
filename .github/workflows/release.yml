@@ -49,6 +49,7 @@ jobs:
         with:
           ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
+          submodules: recursive # AutoMod (external/PKHeX-Plugins)
 
       - name: Versión desde la etiqueta
         run: |

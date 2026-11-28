@@ -16,16 +16,6 @@ namespace PKHeX.Mobile.Logic
     /// </summary>
     public static class QRUtil
     {
-        private const string QR6PathBad = "null/#";
-
-        public static PKM GetPKMFromQRMessage(string message, int format)
-        {
-            var pkdata = GetPKMDataFromQRResult(message);
-            if (pkdata == null)
-                return null;
-            return PKMConverter.GetPKMfromBytes(pkdata, format);
-        }
-
         /// <summary> Elige una imagen, decodifica el QR y lo convierte al formato de la partida. </summary>
         public static async Task<PKM> ImportFromImage(SaveFile sav)
         {
@@ -52,14 +42,15 @@ namespace PKHeX.Mobile.Logic
                 return null;
             }
 
-            var pk = GetPKMFromQRMessage(text, sav.Generation);
+            // PKHeX.Core interpreta todos los formatos (URL de Gen6, binario de Gen7, etc.).
+            var pk = QRMessageUtil.GetPKM(text, sav.Context);
             if (pk == null)
             {
                 await Dialogs.Alert("El QR no contiene un Pokémon válido.");
                 return null;
             }
 
-            var pkm = PKMConverter.ConvertToType(pk, sav.PKMType, out var c);
+            var pkm = EntityConverter.ConvertToType(pk, sav.PKMType, out var c);
             if (pkm == null)
             {
                 await Dialogs.Alert($"Formato no compatible con esta partida.\nRecibido: {pk.GetType().Name}\n{c}");
@@ -90,42 +81,6 @@ namespace PKHeX.Mobile.Logic
                 },
             };
             return reader.Decode(source)?.Text;
-        }
-
-        private static byte[] GetPKMDataFromQRResult(string message)
-        {
-            if (message.Length < 32) // todos los formatos válidos son más largos
-                return null;
-            if (message.StartsWith(QR6PathBad, StringComparison.Ordinal))
-                return GetDataFromURLQR(message);
-            if (message.StartsWith("http", StringComparison.Ordinal))
-                return GetDataFromURLQR(message);
-            if (message.StartsWith("POKE", StringComparison.Ordinal) && message.Length > 0x30 + 0xE8) // Gen7
-                return GetBytesFromMessage(message, 0x30, 0xE8);
-            return null;
-        }
-
-        private static byte[] GetDataFromURLQR(string url)
-        {
-            try
-            {
-                int payloadBegin = url.IndexOf('#');
-                if (payloadBegin < 0)
-                    return null;
-                return Convert.FromBase64String(url[(payloadBegin + 1)..]);
-            }
-            catch (System.FormatException)
-            {
-                return null;
-            }
-        }
-
-        private static byte[] GetBytesFromMessage(string seed, int skip, int take)
-        {
-            var data = new byte[take];
-            for (int i = 0; i < take; i++)
-                data[i] = (byte)seed[i + skip];
-            return data;
         }
     }
 }

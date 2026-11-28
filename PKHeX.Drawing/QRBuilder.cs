@@ -1,6 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using PKHeX.Core;
 using SkiaSharp;
 using ZXing;
@@ -9,25 +7,14 @@ using ZXing.QrCode.Internal;
 
 namespace PKHeX.Drawing
 {
+    /// <summary>
+    /// Genera el QR de un Pokémon. El contenido lo construye PKHeX.Core (QRMessageUtil), igual que PKHeX de escritorio.
+    /// </summary>
     public static class QRBuilder
     {
-        private const string QR6PathBad = "null/#";
-        private const string QR6Path = "http://lunarcookies.github.io/b1s1.html#";
-
-        public static string GetQRServer(int format) => format == 6 ? QR6Path : QR6PathBad;
-
-        public static string GetQRMessage(PKM pkm)
-        {
-            if (pkm is PK7 pk7)
-            {
-                byte[] payload = QR7.GenerateQRData(pk7);
-                return string.Concat(payload.Select(z => (char)z));
-            }
-
-            var server = GetQRServer(pkm.Format);
-            var data = pkm.EncryptedBoxData;
-            return server + Convert.ToBase64String(data);
-        }
+        public static string GetQRMessage(PKM pkm) => pkm is PK7 pk7
+            ? QRMessageUtil.GetMessage(pk7, 0, 0, 1)
+            : QRMessageUtil.GetMessage(pkm);
 
         public static SKBitmap GetQR(PKM pkm, int dim = 365)
         {
@@ -39,7 +26,7 @@ namespace PKHeX.Drawing
                     Width = dim,
                     Height = dim,
                     Margin = 2,
-                    ErrorCorrection = ErrorCorrectionLevel.H,
+                    ErrorCorrection = ErrorCorrectionLevel.Q,
                     CharacterSet = "ISO-8859-1", // los QR de Gen7 son binarios: 1 char = 1 byte
                 },
             };
