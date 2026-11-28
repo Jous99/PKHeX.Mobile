@@ -33,6 +33,7 @@ namespace PKHeX.Mobile.Logic
             return Task.Run(() =>
             {
                 var seen = new HashSet<string>(StringComparer.Ordinal);
+                var backups = AppSettings.BackupFolder + "/";
                 var options = new EnumerationOptions
                 {
                     RecurseSubdirectories = true,
@@ -57,6 +58,8 @@ namespace PKHeX.Mobile.Logic
                     {
                         if (token.IsCancellationRequested)
                             return;
+                        if (fi.FullName.StartsWith(backups, StringComparison.Ordinal))
+                            continue; // las copias de seguridad de la app no son partidas a editar
                         if (!IsCandidate(fi))
                             continue;
                         if (!seen.Add(fi.FullName))

@@ -11,6 +11,7 @@ using PKHeX.Core;
 using PKHeX.Core.AutoMod;
 using PKHeX.Drawing;
 using PKHeX.Mobile.Logic;
+using PKHeX.Mobile.Models;
 using PKHeX.ViewModels;
 using SkiaSharp;
 
@@ -43,6 +44,7 @@ namespace PKHeX.Mobile.Views
             BindingContext = VM;
             VM.PropertyChanged += OnVMPropertyChanged;
             VM.Initialize(sav);
+            SetupHeader(sav);
             if (!sav.HasBox)
                 ShowTab(Tab.Party);
             else
@@ -51,9 +53,22 @@ namespace PKHeX.Mobile.Views
             RenderPane();
         }
 
+        private void SetupHeader(SaveFile sav)
+        {
+            Theme.ApplyGame(sav.Version);
+            var color = Theme.GetGameColor(sav.Version);
+            GameTile.BackgroundColor = color;
+            L_GameCode.Text = Theme.GetGameCode(sav.Version);
+            L_GameCode.TextColor = Theme.GetOnColor(color);
+            L_Game.Text = GameInfo.GetVersionName(sav.Version);
+            L_Trainer.Text = $"{sav.OT} · {sav.PlayTimeString} · Gen {sav.Generation}";
+        }
+
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            if (VM.SAV != null)
+                Theme.ApplyGame(VM.SAV.Version);
             CompanionScreen.SetHelp(GamepadHelp);
             ShowPaneOnCompanion();
             // Al volver del editor, el foco regresa al hueco en el que estabas.
@@ -207,11 +222,31 @@ namespace PKHeX.Mobile.Views
             });
         }
 
+        private int _paneVersion;
+
         private void RenderPane()
         {
             var pk = VM.Pane;
-            PB_Pane.Source = pk == null || pk.Species == 0 ? null : ImageSourceUtil.ToSource(pk.Sprite(), 2);
+            Card.Show(PokemonSummary.From(pk));
             ShowPaneOnCompanion();
+
+            // Legalidad de la ficha, en segundo plano.
+            var version = ++_paneVersion;
+            if (pk == null || pk.Species == 0)
+                return;
+            var clone = pk.Clone();
+            clone.RefreshChecksum();
+            _ = Task.Run(() =>
+            {
+                bool legal;
+                try { legal = new LegalityAnalysis(clone).Valid; }
+                catch (Exception) { return; }
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (version == _paneVersion)
+                        Card.SetLegality(legal);
+                });
+            });
         }
 
         private void ShowPaneOnCompanion()
@@ -237,8 +272,8 @@ namespace PKHeX.Mobile.Views
             }
         }
 
-        private static readonly Microsoft.Maui.Graphics.Color BadEgg = Microsoft.Maui.Graphics.Color.FromArgb("#66FF0000");
-        private static readonly Microsoft.Maui.Graphics.Color Empty = Microsoft.Maui.Graphics.Color.FromArgb("#11FFFFFF");
+        private static readonly Microsoft.Maui.Graphics.Color BadEgg = Microsoft.Maui.Graphics.Color.FromArgb("#40F2555A");
+        private static readonly Microsoft.Maui.Graphics.Color Empty = Microsoft.Maui.Graphics.Color.FromArgb("#0FFFFFFF");
 
         private static void ApplySlot(ImageButton img, PKM pk, SKBitmap sprite)
         {
@@ -257,15 +292,16 @@ namespace PKHeX.Mobile.Views
         {
             _tab = tab;
             bool hasBox = VM.SAV?.HasBox == true;
-            BoxNav.IsVisible = BoxArea.IsVisible = tab == Tab.Box && hasBox;
+            BoxNav.IsVisible = BoxFrame.IsVisible = tab == Tab.Box && hasBox;
             PartyArea.IsVisible = tab == Tab.Party;
             CheatsArea.IsVisible = tab == Tab.Cheats;
             TabBox.IsVisible = hasBox;
 
-            var on = (Style)Application.Current.Resources["TabOn"];
-            TabBox.Style = tab == Tab.Box ? on : null;
-            TabParty.Style = tab == Tab.Party ? on : null;
-            TabCheats.Style = tab == Tab.Cheats ? on : null;
+            var on = (Style)Application.Current.Resources["SegOn"];
+            var off = (Style)Application.Current.Resources["Seg"];
+            TabBox.Style = tab == Tab.Box ? on : off;
+            TabParty.Style = tab == Tab.Party ? on : off;
+            TabCheats.Style = tab == Tab.Cheats ? on : off;
         }
 
         private void OnTabBox(object sender, EventArgs e) => ShowTab(Tab.Box);
@@ -549,6 +585,14 @@ namespace PKHeX.Mobile.Views
             {
                 _busy = false;
             }
+        }
+
+        private async void OnBack(object sender, EventArgs e)
+        {
+            if (VM.Dirty)
+                OnBackButtonPressed(); // pregunta si guardar
+            else
+                await Navigation.PopAsync();
         }
 
         protected override bool OnBackButtonPressed()

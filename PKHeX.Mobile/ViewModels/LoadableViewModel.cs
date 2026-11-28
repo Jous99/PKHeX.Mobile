@@ -5,7 +5,7 @@ namespace PKHeX.ViewModels
 {
     public class LoadableViewModel : BaseViewModel
     {
-        private string status = "Pulsa \"Buscar partidas\" o abre un archivo.";
+        private string status = string.Empty;
         private bool scanning;
 
         public ObservableCollection<LoadableSAV> Saves { get; } = new();

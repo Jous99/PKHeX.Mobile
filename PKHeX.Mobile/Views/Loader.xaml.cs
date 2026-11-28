@@ -23,11 +23,23 @@ namespace PKHeX.Mobile.Views
         public Loader()
         {
             InitializeComponent();
+            L_Version.Text = $"Thor · v{AppInfo.Current.VersionString}";
+            VM.Saves.CollectionChanged += (_, _) => UpdateCount();
+            UpdateCount();
+        }
+
+        private void UpdateCount()
+        {
+            int n = VM.Saves.Count;
+            L_Count.Text = n == 0 ? string.Empty : n.ToString();
+            EmptyState.IsVisible = n == 0;
+            LV_Saves.IsVisible = n != 0;
         }
 
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            Theme.Reset(); // acento neutro fuera de una partida
             PermissionBox.IsVisible = !StorageAccess.HasAllFilesAccess;
             if (!_resumeHooked && Window != null)
             {
@@ -107,8 +119,8 @@ namespace PKHeX.Mobile.Views
                     });
                 }, cts.Token);
                 VM.Status = VM.Saves.Count == 0
-                    ? "No se encontraron partidas. Revisa las carpetas en Ajustes o usa \"Abrir archivo…\"."
-                    : $"{VM.Saves.Count} partidas.";
+                    ? "Búsqueda terminada: sin resultados."
+                    : $"Búsqueda terminada · {DateTime.Now:HH:mm}";
             }
             catch (OperationCanceledException)
             {

@@ -1,17 +1,11 @@
-﻿using System.IO;
-using Microsoft.Maui.Controls;
+﻿using Microsoft.Maui.Graphics;
 using PKHeX.Core;
-using PKHeX.Drawing;
 using PKHeX.Mobile.Logic;
-using SkiaSharp;
 
 namespace PKHeX.Mobile.Models
 {
     public class LoadableSAV
     {
-        private readonly SKBitmap _icon;
-        private ImageSource _image;
-
         public LoadableSAV(string path, SaveFile file)
         {
             Path = path;
@@ -20,24 +14,25 @@ namespace PKHeX.Mobile.Models
             TrainerName = file.OT;
             PlayTime = file.PlayTimeString;
             Name = System.IO.Path.GetFileName(path);
-            Folder = System.IO.Path.GetDirectoryName(path) ?? string.Empty;
-            // El icono se prepara aquí (puede ejecutarse en segundo plano); el ImageSource se crea en la UI.
-            _icon = GameIcon.Get(file);
+            GameCode = Theme.GetGameCode(file.Version);
+            GameColor = Theme.GetGameColor(file.Version);
+            GameCodeColor = Theme.GetOnColor(GameColor);
         }
 
         public string Path { get; }
         public SaveFile File { get; }
         public string Name { get; }
-        public string Folder { get; }
         public string Game { get; }
         public string TrainerName { get; }
         public string PlayTime { get; }
-        public string Summary => $"{TrainerName} · {PlayTime} · {File.GetType().Name}";
 
-        public ImageSource ImageUrl => _image ??= ImageSourceUtil.ToSource(_icon, 2);
+        public string GameCode { get; }
+        public Color GameColor { get; }
+        public Color GameCodeColor { get; }
+
+        /// <summary> "JOUS · 112:04 · Gen 9" </summary>
+        public string Summary => $"{TrainerName} · {PlayTime} · Gen {File.Generation}";
 
         public bool LocatedAt(string path) => path == Path;
-
-        public bool IsSameFolder(string folder) => Directory.Exists(folder) && Folder.StartsWith(folder, System.StringComparison.Ordinal);
     }
 }

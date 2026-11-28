@@ -3,71 +3,117 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:PKHeX.ViewModels"
              xmlns:models="clr-namespace:PKHeX.Mobile.Models"
+             xmlns:logic="clr-namespace:PKHeX.Mobile.Logic"
              x:Class="PKHeX.Mobile.Views.Loader"
              x:DataType="vm:LoadableViewModel"
+             NavigationPage.HasNavigationBar="False"
              Title="PKHeX Thor">
 
     <ContentPage.BindingContext>
         <vm:LoadableViewModel x:Name="VM" />
     </ContentPage.BindingContext>
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Ajustes" Clicked="OnSettings" />
-        <ToolbarItem Text="Acerca de" Clicked="OnAbout" />
-    </ContentPage.ToolbarItems>
+    <Grid ColumnDefinitions="300,*" ColumnSpacing="32" Padding="32,24,32,20">
 
-    <Grid ColumnDefinitions="280,*" ColumnSpacing="16" Padding="16,8,16,12">
+        <!-- ===== Columna izquierda: marca, acciones, estado, controles ===== -->
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="0">
+            <VerticalStackLayout Grid.Row="0" Spacing="2">
+                <Label Text="PKHeX" Style="{StaticResource H1}" />
+                <Label x:Name="L_Version" Text="Thor" Style="{StaticResource Caption}" />
+            </VerticalStackLayout>
 
-        <!-- Panel izquierdo: acciones -->
-        <ScrollView Grid.Column="0">
-            <VerticalStackLayout Spacing="10">
-                <Label Text="PARTIDAS" Style="{StaticResource Section}" />
-                <Button x:Name="B_Scan" Text="Buscar partidas  [Y]" Style="{StaticResource Primary}" Clicked="OnScan" />
-                <Button x:Name="B_Pick" Text="Abrir archivo…  [Start]" Clicked="OnPick" />
+            <VerticalStackLayout Grid.Row="1" Spacing="8" Margin="0,28,0,0">
+                <Button x:Name="B_Scan" Text="Buscar partidas" Style="{StaticResource Primary}"
+                        ImageSource="{x:Static logic:Icons.Search}" Clicked="OnScan" />
+                <Button x:Name="B_Pick" Text="Abrir archivo…" ImageSource="{x:Static logic:Icons.Folder}" Clicked="OnPick" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Text="Ajustes" Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Settings}" Clicked="OnSettings" />
+                    <Button Grid.Column="1" Text="Acerca de" Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Info}" Clicked="OnAbout" />
+                </Grid>
+            </VerticalStackLayout>
 
-                <Border x:Name="PermissionBox" Padding="10" Stroke="{StaticResource Accent}" IsVisible="False">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Sin &quot;Acceso a todos los archivos&quot;: no se pueden leer ni sobrescribir las partidas de los emuladores." FontSize="13" />
+            <VerticalStackLayout Grid.Row="2" Spacing="12" Margin="0,20,0,0">
+                <HorizontalStackLayout Spacing="8">
+                    <ActivityIndicator IsRunning="{Binding IsScanning}" IsVisible="{Binding IsScanning}" HeightRequest="16" WidthRequest="16" />
+                    <Label Text="{Binding Status}" Style="{StaticResource Secondary}" LineBreakMode="WordWrap" WidthRequest="276" />
+                </HorizontalStackLayout>
+
+                <Border x:Name="PermissionBox" Style="{StaticResource Card}" Padding="14" IsVisible="False">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Falta un permiso" FontFamily="{StaticResource FontMedium}" />
+                        <Label Text="Sin &quot;Acceso a todos los archivos&quot; no se pueden leer ni guardar las partidas de los emuladores." Style="{StaticResource Secondary}" />
                         <Button Text="Conceder acceso" Clicked="OnGrant" />
                     </VerticalStackLayout>
                 </Border>
-
-                <HorizontalStackLayout Spacing="8">
-                    <ActivityIndicator IsRunning="{Binding IsScanning}" IsVisible="{Binding IsScanning}" HeightRequest="20" WidthRequest="20" />
-                    <Label Text="{Binding Status}" TextColor="{StaticResource TextMuted}" FontSize="13" LineBreakMode="WordWrap" WidthRequest="240" />
-                </HorizontalStackLayout>
-
-                <Label Text="CONTROLES" Style="{StaticResource Section}" />
-                <Label TextColor="{StaticResource TextMuted}" FontSize="12"
-                       Text="Cruceta/stick: mover · A: abrir · B: atrás&#10;Y: buscar · Start: abrir archivo · Select: ajustes" />
             </VerticalStackLayout>
-        </ScrollView>
 
-        <!-- Lista de partidas (ListView nativo: navegable con la cruceta) -->
-        <ListView Grid.Column="1"
-                  x:Name="LV_Saves"
-                  ItemsSource="{Binding Saves}"
-                  HasUnevenRows="False"
-                  RowHeight="76"
-                  SelectionMode="Single"
-                  SeparatorColor="#222222"
-                  BackgroundColor="{StaticResource Bg}"
-                  CachingStrategy="RecycleElement"
-                  ItemTapped="OnSaveTapped">
-            <ListView.ItemTemplate>
-                <DataTemplate x:DataType="models:LoadableSAV">
-                    <ViewCell>
-                        <Grid ColumnDefinitions="64,*" ColumnSpacing="12" Padding="6,6">
-                            <Image Source="{Binding ImageUrl}" Aspect="AspectFit" HeightRequest="56" WidthRequest="56" />
-                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
-                                <Label Text="{Binding Game}" FontAttributes="Bold" FontSize="16" />
-                                <Label Text="{Binding Summary}" FontSize="13" TextColor="{StaticResource TextMuted}" />
-                                <Label Text="{Binding Path}" FontSize="11" TextColor="#6A6A6A" LineBreakMode="MiddleTruncation" />
-                            </VerticalStackLayout>
-                        </Grid>
-                    </ViewCell>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+            <!-- Leyenda de controles -->
+            <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                <Border Style="{StaticResource Keycap}"><Label Text="A" Style="{StaticResource KeycapText}" /></Border>
+                <Label Grid.Column="1" Text="Abrir" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                <Border Grid.Column="2" Style="{StaticResource Keycap}"><Label Text="B" Style="{StaticResource KeycapText}" /></Border>
+                <Label Grid.Column="3" Text="Atrás" Style="{StaticResource Caption}" VerticalOptions="Center" />
+
+                <Border Grid.Row="1" Style="{StaticResource Keycap}"><Label Text="Y" Style="{StaticResource KeycapText}" /></Border>
+                <Label Grid.Row="1" Grid.Column="1" Text="Buscar" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Keycap}"><Label Text="START" Style="{StaticResource KeycapText}" /></Border>
+                <Label Grid.Row="1" Grid.Column="3" Text="Abrir archivo" Style="{StaticResource Caption}" VerticalOptions="Center" />
+
+                <Border Grid.Row="2" Style="{StaticResource Keycap}"><Label Text="SELECT" Style="{StaticResource KeycapText}" /></Border>
+                <Label Grid.Row="2" Grid.Column="1" Text="Ajustes" Style="{StaticResource Caption}" VerticalOptions="Center" />
+            </Grid>
+        </Grid>
+
+        <!-- ===== Columna derecha: partidas ===== -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="12">
+            <HorizontalStackLayout Spacing="10" Margin="0,6,0,0">
+                <Label Text="Partidas" Style="{StaticResource H2}" VerticalOptions="Center" />
+                <Label x:Name="L_Count" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <ListView x:Name="LV_Saves"
+                              ItemsSource="{Binding Saves}"
+                              RowHeight="76"
+                              SelectionMode="Single"
+                              SeparatorColor="{StaticResource Hairline}"
+                              BackgroundColor="Transparent"
+                              CachingStrategy="RecycleElement"
+                              ItemTapped="OnSaveTapped">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:LoadableSAV">
+                                <ViewCell>
+                                    <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="16" Padding="16,0">
+                                        <Border WidthRequest="44" HeightRequest="44" VerticalOptions="Center"
+                                                StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                                BackgroundColor="{Binding GameColor}">
+                                            <Label Text="{Binding GameCode}" TextColor="{Binding GameCodeColor}"
+                                                   FontFamily="{StaticResource FontMedium}" FontSize="13"
+                                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                            <Label Text="{Binding Game}" FontFamily="{StaticResource FontMedium}" FontSize="16" />
+                                            <Label Text="{Binding Summary}" Style="{StaticResource Secondary}" />
+                                            <Label Text="{Binding Path}" Style="{StaticResource Mono}" FontSize="11"
+                                                   TextColor="{StaticResource TextTertiary}" LineBreakMode="HeadTruncation" />
+                                        </VerticalStackLayout>
+                                        <Image Grid.Column="2" Source="{x:Static logic:Icons.Right}" WidthRequest="18" HeightRequest="18"
+                                               Opacity="0.4" VerticalOptions="Center" />
+                                    </Grid>
+                                </ViewCell>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <!-- Estado vacío -->
+                    <VerticalStackLayout x:Name="EmptyState" VerticalOptions="Center" HorizontalOptions="Center" Spacing="6" MaximumWidthRequest="380">
+                        <Label Text="Aún no hay partidas" FontFamily="{StaticResource FontMedium}" FontSize="16" HorizontalTextAlignment="Center" />
+                        <Label Text="Pulsa Buscar partidas para revisar las carpetas de tus emuladores, o abre un archivo concreto. Las carpetas se configuran en Ajustes."
+                               Style="{StaticResource Secondary}" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>

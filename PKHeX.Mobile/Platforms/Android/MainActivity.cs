@@ -23,6 +23,27 @@ namespace PKHeX.Mobile
         {
             base.OnCreate(savedInstanceState);
             Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
+            // El modo inmersivo se aplica en OnWindowFocusChanged: tocar InsetsController aquí
+            // crea la ventana antes que AppCompat y la app se cierra al arrancar.
+        }
+
+        public override void OnWindowFocusChanged(bool hasFocus)
+        {
+            base.OnWindowFocusChanged(hasFocus);
+            if (hasFocus)
+                EnterImmersive();
+        }
+
+        /// <summary>
+        /// Pantalla completa, como una app de consola: sin barra de estado ni de navegación
+        /// (reaparecen temporalmente deslizando desde el borde).
+        /// </summary>
+        private void EnterImmersive()
+        {
+            if (Build.VERSION.SdkInt < BuildVersionCodes.R || Window?.InsetsController is not { } controller)
+                return;
+            controller.Hide(WindowInsets.Type.SystemBars());
+            controller.SystemBarsBehavior = (int)WindowInsetsControllerBehavior.ShowTransientBarsBySwipe;
         }
 
         protected override void OnStart()

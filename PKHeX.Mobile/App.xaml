@@ -4,16 +4,36 @@
              x:Class="PKHeX.App">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- Paleta AMOLED: fondo negro puro (píxeles apagados en las OLED de la Thor). -->
+            <!--
+                Sistema de diseño
+                - Fondo negro (OLED), superficies en tres niveles de gris y una línea fina para separar.
+                - Un único color de acento: el del juego de la partida abierta (Theme.ApplyGame).
+                - Tipografía del sistema: Roboto (regular / medium) y monoespaciada para datos.
+                - Rejilla de 4/8 px.
+            -->
             <Color x:Key="Bg">#000000</Color>
-            <Color x:Key="Surface">#141414</Color>
-            <Color x:Key="SurfaceHi">#2A2A2A</Color>
-            <Color x:Key="Accent">#FF4655</Color>
-            <Color x:Key="AccentDim">#55FF4655</Color>
-            <Color x:Key="TextMain">#EEEEEE</Color>
-            <Color x:Key="TextMuted">#9A9A9A</Color>
-            <Color x:Key="Good">#3DDC84</Color>
-            <Color x:Key="Bad">#FF4655</Color>
+            <Color x:Key="Surface1">#111113</Color>
+            <Color x:Key="Surface2">#18181B</Color>
+            <Color x:Key="Surface3">#232327</Color>
+            <Color x:Key="Hairline">#2A2A2F</Color>
+            <Color x:Key="TextPrimary">#F4F4F5</Color>
+            <Color x:Key="TextSecondary">#A1A1AA</Color>
+            <Color x:Key="TextTertiary">#6E6E76</Color>
+            <Color x:Key="Good">#3DD68C</Color>
+            <Color x:Key="Bad">#F2555A</Color>
+            <!-- Se sustituyen en tiempo de ejecución por el color del juego -->
+            <Color x:Key="Accent">#E5484D</Color>
+            <Color x:Key="AccentSoft">#38E5484D</Color>
+
+            <!-- Alias de la versión anterior (pantallas aún no rediseñadas) -->
+            <Color x:Key="Surface">#18181B</Color>
+            <Color x:Key="SurfaceHi">#232327</Color>
+            <Color x:Key="TextMain">#F4F4F5</Color>
+            <Color x:Key="TextMuted">#A1A1AA</Color>
+            <Color x:Key="AccentDim">#38E5484D</Color>
+
+            <x:String x:Key="FontMedium">sans-serif-medium</x:String>
+            <x:String x:Key="FontMono">monospace</x:String>
 
             <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
                 <Setter Property="BackgroundColor" Value="{StaticResource Bg}" />
@@ -21,89 +41,126 @@
 
             <Style TargetType="NavigationPage">
                 <Setter Property="BarBackgroundColor" Value="{StaticResource Bg}" />
-                <Setter Property="BarTextColor" Value="{StaticResource TextMain}" />
+                <Setter Property="BarTextColor" Value="{StaticResource TextPrimary}" />
                 <Setter Property="BackgroundColor" Value="{StaticResource Bg}" />
             </Style>
 
+            <!-- ===== Texto ===== -->
             <Style TargetType="Label">
-                <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-                <Setter Property="FontSize" Value="15" />
-            </Style>
-
-            <Style x:Key="Section" TargetType="Label">
-                <Setter Property="TextColor" Value="{StaticResource Accent}" />
-                <Setter Property="FontAttributes" Value="Bold" />
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="Margin" Value="0,10,0,2" />
-            </Style>
-
-            <Style x:Key="Field" TargetType="Label">
-                <Setter Property="TextColor" Value="{StaticResource TextMuted}" />
-                <Setter Property="VerticalTextAlignment" Value="Center" />
-                <Setter Property="HorizontalTextAlignment" Value="End" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
                 <Setter Property="FontSize" Value="14" />
             </Style>
-
+            <Style x:Key="H1" TargetType="Label">
+                <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                <Setter Property="FontSize" Value="26" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+            </Style>
+            <Style x:Key="H2" TargetType="Label">
+                <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+            </Style>
+            <Style x:Key="Secondary" TargetType="Label">
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+            </Style>
+            <Style x:Key="Caption" TargetType="Label">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextColor" Value="{StaticResource TextTertiary}" />
+            </Style>
+            <Style x:Key="Overline" TargetType="Label">
+                <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="CharacterSpacing" Value="1.2" />
+                <Setter Property="TextColor" Value="{StaticResource TextTertiary}" />
+            </Style>
             <Style x:Key="Mono" TargetType="Label">
-                <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-                <Setter Property="FontFamily" Value="monospace" />
+                <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+            </Style>
+            <!-- Alias antiguos -->
+            <Style x:Key="Section" TargetType="Label" BasedOn="{StaticResource Overline}">
+                <Setter Property="Margin" Value="0,12,0,4" />
+            </Style>
+            <Style x:Key="Field" TargetType="Label">
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+                <Setter Property="VerticalTextAlignment" Value="Center" />
+                <Setter Property="HorizontalTextAlignment" Value="End" />
                 <Setter Property="FontSize" Value="13" />
             </Style>
 
-            <!-- Botones: estado Focused muy visible para navegar con la cruceta. -->
+            <!-- ===== Botones ===== -->
             <Style x:Key="ButtonBase" TargetType="Button">
-                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-                <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-                <Setter Property="FontSize" Value="15" />
-                <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="BorderWidth" Value="2" />
-                <Setter Property="BorderColor" Value="Transparent" />
-                <Setter Property="Padding" Value="14,6" />
-                <Setter Property="MinimumHeightRequest" Value="44" />
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface2}" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+                <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="BorderWidth" Value="1" />
+                <Setter Property="BorderColor" Value="{StaticResource Hairline}" />
+                <Setter Property="Padding" Value="14,0" />
+                <Setter Property="HeightRequest" Value="42" />
+                <Setter Property="ContentLayout" Value="Left, 10" />
                 <Setter Property="VisualStateManager.VisualStateGroups">
                     <VisualStateGroupList>
                         <VisualStateGroup x:Name="CommonStates">
                             <VisualState x:Name="Normal" />
                             <VisualState x:Name="Focused">
                                 <VisualState.Setters>
-                                    <Setter Property="BorderColor" Value="{StaticResource Accent}" />
-                                    <Setter Property="BackgroundColor" Value="{StaticResource SurfaceHi}" />
+                                    <Setter Property="BorderColor" Value="{DynamicResource Accent}" />
+                                    <Setter Property="BorderWidth" Value="2" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource Surface3}" />
                                 </VisualState.Setters>
                             </VisualState>
                             <VisualState x:Name="Pressed">
                                 <VisualState.Setters>
-                                    <Setter Property="BackgroundColor" Value="{StaticResource AccentDim}" />
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource AccentSoft}" />
                                 </VisualState.Setters>
                             </VisualState>
                             <VisualState x:Name="Disabled">
                                 <VisualState.Setters>
-                                    <Setter Property="TextColor" Value="{StaticResource TextMuted}" />
+                                    <Setter Property="TextColor" Value="{StaticResource TextTertiary}" />
                                 </VisualState.Setters>
                             </VisualState>
                         </VisualStateGroup>
                     </VisualStateGroupList>
                 </Setter>
             </Style>
-
             <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}" />
 
             <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-                <Setter Property="BackgroundColor" Value="{StaticResource Accent}" />
+                <Setter Property="BackgroundColor" Value="{DynamicResource Accent}" />
+                <Setter Property="BorderColor" Value="{DynamicResource Accent}" />
                 <Setter Property="TextColor" Value="White" />
-                <Setter Property="FontAttributes" Value="Bold" />
             </Style>
 
-            <Style x:Key="TabOn" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-                <Setter Property="BackgroundColor" Value="{StaticResource AccentDim}" />
-                <Setter Property="FontAttributes" Value="Bold" />
+            <Style x:Key="Ghost" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter Property="BorderColor" Value="Transparent" />
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
             </Style>
+
+            <!-- Control segmentado (pestañas) -->
+            <Style x:Key="Seg" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter Property="BorderColor" Value="Transparent" />
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+                <Setter Property="HeightRequest" Value="36" />
+                <Setter Property="CornerRadius" Value="7" />
+            </Style>
+            <Style x:Key="SegOn" TargetType="Button" BasedOn="{StaticResource Seg}">
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface3}" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+            </Style>
+            <Style x:Key="TabOn" TargetType="Button" BasedOn="{StaticResource SegOn}" />
 
             <!-- Huecos de caja/equipo -->
             <Style x:Key="Slot" TargetType="ImageButton">
-                <Setter Property="BackgroundColor" Value="#11FFFFFF" />
-                <Setter Property="BorderColor" Value="#22FFFFFF" />
-                <Setter Property="BorderWidth" Value="1" />
-                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter Property="BorderColor" Value="Transparent" />
+                <Setter Property="BorderWidth" Value="2" />
+                <Setter Property="CornerRadius" Value="8" />
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="Aspect" Value="AspectFit" />
                 <Setter Property="WidthRequest" Value="68" />
@@ -114,14 +171,13 @@
                             <VisualState x:Name="Normal" />
                             <VisualState x:Name="Focused">
                                 <VisualState.Setters>
-                                    <Setter Property="BorderColor" Value="{StaticResource Accent}" />
-                                    <Setter Property="BorderWidth" Value="3" />
-                                    <Setter Property="BackgroundColor" Value="{StaticResource AccentDim}" />
+                                    <Setter Property="BorderColor" Value="{DynamicResource Accent}" />
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource AccentSoft}" />
                                 </VisualState.Setters>
                             </VisualState>
                             <VisualState x:Name="Pressed">
                                 <VisualState.Setters>
-                                    <Setter Property="BackgroundColor" Value="{StaticResource Accent}" />
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource AccentSoft}" />
                                 </VisualState.Setters>
                             </VisualState>
                         </VisualStateGroup>
@@ -129,49 +185,70 @@
                 </Setter>
             </Style>
 
+            <!-- ===== Contenedores ===== -->
+            <Style TargetType="Border">
+                <Setter Property="Stroke" Value="{StaticResource Hairline}" />
+                <Setter Property="StrokeThickness" Value="1" />
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface1}" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+            </Style>
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Stroke" Value="{StaticResource Hairline}" />
+                <Setter Property="StrokeThickness" Value="1" />
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface1}" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+                <Setter Property="Padding" Value="16" />
+            </Style>
+            <!-- Tecla del mando en las leyendas -->
+            <Style x:Key="Keycap" TargetType="Border">
+                <Setter Property="Stroke" Value="{StaticResource Hairline}" />
+                <Setter Property="StrokeThickness" Value="1" />
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface2}" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 5" />
+                <Setter Property="Padding" Value="7,2" />
+                <Setter Property="VerticalOptions" Value="Center" />
+                <Setter Property="HorizontalOptions" Value="Start" />
+            </Style>
+            <Style x:Key="KeycapText" TargetType="Label">
+                <Setter Property="FontFamily" Value="{StaticResource FontMedium}" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+            </Style>
+
+            <!-- ===== Campos ===== -->
             <Style TargetType="Entry">
-                <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-                <Setter Property="PlaceholderColor" Value="{StaticResource TextMuted}" />
-                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-                <Setter Property="FontSize" Value="15" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+                <Setter Property="PlaceholderColor" Value="{StaticResource TextTertiary}" />
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface2}" />
+                <Setter Property="FontSize" Value="14" />
                 <Setter Property="VisualStateManager.VisualStateGroups">
                     <VisualStateGroupList>
                         <VisualStateGroup x:Name="CommonStates">
                             <VisualState x:Name="Normal" />
                             <VisualState x:Name="Focused">
                                 <VisualState.Setters>
-                                    <Setter Property="BackgroundColor" Value="{StaticResource SurfaceHi}" />
+                                    <Setter Property="BackgroundColor" Value="{StaticResource Surface3}" />
                                 </VisualState.Setters>
                             </VisualState>
                         </VisualStateGroup>
                     </VisualStateGroupList>
                 </Setter>
             </Style>
-
             <Style TargetType="Editor">
-                <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
-                <Setter Property="FontSize" Value="14" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface2}" />
+                <Setter Property="FontSize" Value="13" />
             </Style>
-
             <Style TargetType="DatePicker">
-                <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface2}" />
             </Style>
-
             <Style TargetType="Switch">
-                <Setter Property="OnColor" Value="{StaticResource AccentDim}" />
-                <Setter Property="ThumbColor" Value="{StaticResource Accent}" />
+                <Setter Property="OnColor" Value="{DynamicResource AccentSoft}" />
+                <Setter Property="ThumbColor" Value="{DynamicResource Accent}" />
             </Style>
-
             <Style TargetType="ActivityIndicator">
-                <Setter Property="Color" Value="{StaticResource Accent}" />
-            </Style>
-
-            <Style TargetType="Border">
-                <Setter Property="Stroke" Value="#222222" />
-                <Setter Property="StrokeThickness" Value="1" />
-                <Setter Property="BackgroundColor" Value="{StaticResource Bg}" />
+                <Setter Property="Color" Value="{DynamicResource Accent}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

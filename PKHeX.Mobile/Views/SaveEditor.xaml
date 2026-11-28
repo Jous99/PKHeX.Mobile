@@ -3,82 +3,106 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:PKHeX.ViewModels"
              xmlns:controls="clr-namespace:PKHeX.Mobile.Controls"
+             xmlns:logic="clr-namespace:PKHeX.Mobile.Logic"
              x:Class="PKHeX.Mobile.Views.SaveEditor"
              x:DataType="vm:SaveFileViewModel"
+             NavigationPage.HasNavigationBar="False"
              Title="{Binding Title}">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Guardar" Clicked="OnSaveMenu" />
-    </ContentPage.ToolbarItems>
+    <Grid RowDefinitions="Auto,*" RowSpacing="14" Padding="24,14,24,12">
 
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Padding="12,6,12,8">
-
-        <!-- ===== Izquierda: Caja / Equipo / Trucos ===== -->
-        <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="6">
-            <!-- Una sola fila: pestañas + navegación de caja (deja más alto para los huecos) -->
-            <HorizontalStackLayout Grid.Row="0" Spacing="6">
-                <Button x:Name="TabBox" Text="Caja" Clicked="OnTabBox" />
-                <Button x:Name="TabParty" Text="Equipo" Clicked="OnTabParty" />
-                <Button x:Name="TabCheats" Text="Trucos" Clicked="OnTabCheats" />
-                <HorizontalStackLayout x:Name="BoxNav" Spacing="4" Margin="8,0,0,0">
-                    <Button Text="◀" Clicked="OnPrevBox" WidthRequest="48" Padding="0" />
-                    <controls:ComboPicker x:Name="CB_Box" Title="Caja" WidthRequest="150"
-                                          ItemsSource="{Binding BoxNames}"
-                                          SelectedValue="{Binding CurrentBox}" />
-                    <Button Text="▶" Clicked="OnNextBox" WidthRequest="48" Padding="0" />
+        <!-- ===== Cabecera ===== -->
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="14">
+            <Button Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Back}" WidthRequest="44" Padding="0"
+                    Clicked="OnBack" />
+            <Border x:Name="GameTile" Grid.Column="1" WidthRequest="40" HeightRequest="40" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 9" VerticalOptions="Center">
+                <Label x:Name="L_GameCode" FontFamily="{StaticResource FontMedium}" FontSize="12"
+                       HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+            <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="1">
+                <Label x:Name="L_Game" Style="{StaticResource H2}" />
+                <Label x:Name="L_Trainer" Style="{StaticResource Secondary}" />
+            </VerticalStackLayout>
+            <Border Grid.Column="3" Padding="3" StrokeShape="RoundRectangle 10" VerticalOptions="Center" Margin="0,0,8,0">
+                <HorizontalStackLayout Spacing="2">
+                    <Button x:Name="TabBox" Text="Caja" Style="{StaticResource Seg}" Clicked="OnTabBox" />
+                    <Button x:Name="TabParty" Text="Equipo" Style="{StaticResource Seg}" Clicked="OnTabParty" />
+                    <Button x:Name="TabCheats" Text="Trucos" Style="{StaticResource Seg}" Clicked="OnTabCheats" />
                 </HorizontalStackLayout>
-            </HorizontalStackLayout>
-
-            <!-- Caja: fondo + 30 huecos (generados en código; su tamaño se adapta al alto disponible) -->
-            <Grid x:Name="BoxArea" Grid.Row="1" VerticalOptions="Fill" HorizontalOptions="Start">
-                <Image x:Name="PB_Wallpaper" Aspect="Fill" Opacity="0.55" VerticalOptions="Start" />
-                <Grid x:Name="G_Box" RowSpacing="2" ColumnSpacing="2" Padding="4" VerticalOptions="Start" />
-            </Grid>
-
-            <!-- Equipo: 6 huecos -->
-            <VerticalStackLayout x:Name="PartyArea" Grid.Row="1" IsVisible="False" Spacing="8">
-                <Grid x:Name="G_Party" RowSpacing="4" ColumnSpacing="4" Padding="4" />
-                <Label Text="A: acciones · X: copiar al panel · Y: colocar panel" TextColor="{StaticResource TextMuted}" FontSize="12" />
-            </VerticalStackLayout>
-
-            <!-- Trucos -->
-            <VerticalStackLayout x:Name="CheatsArea" Grid.Row="1" IsVisible="False" Spacing="8" WidthRequest="420">
-                <Label Text="TRUCOS DE PARTIDA" Style="{StaticResource Section}" />
-                <Button Text="Dinero al máximo" Clicked="B_Money_Max_Click" />
-                <Button Text="Rellenar inventario" Clicked="B_Inventory_All_Click" />
-                <Button Text="Curar todo el equipo" Clicked="B_HealParty_Click" />
-            </VerticalStackLayout>
+            </Border>
+            <Button Grid.Column="4" Text="Guardar" Style="{StaticResource Primary}" ImageSource="{x:Static logic:Icons.Save}"
+                    Clicked="OnSaveMenu" VerticalOptions="Center" />
         </Grid>
 
-        <!-- ===== Derecha: Panel activo ===== -->
-        <ScrollView Grid.Column="1" x:Name="SidePanel">
-            <VerticalStackLayout Spacing="6">
-                <Label Text="POKÉMON ACTIVO" Style="{StaticResource Section}" />
-                <ImageButton x:Name="PB_Pane" Style="{StaticResource Slot}" WidthRequest="102" HeightRequest="84" HorizontalOptions="Start" Clicked="B_EditPanePKM_Click" />
-                <Label Text="{Binding ShowdownText}" Style="{StaticResource Mono}" LineBreakMode="WordWrap" MaxLines="8" />
+        <!-- ===== Cuerpo ===== -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="24">
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="6" RowSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                    <Grid.Resources>
-                        <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-                            <Setter Property="FontSize" Value="14" />
-                            <Setter Property="Padding" Value="4,6" />
-                        </Style>
-                    </Grid.Resources>
-                    <Button Grid.Row="0" Grid.Column="0" Text="Editar" Style="{StaticResource Primary}" Clicked="B_EditPanePKM_Click" />
-                    <Button Grid.Row="0" Grid.Column="1" Text="Legalizar" Clicked="B_Legalize_Click" />
-                    <Button Grid.Row="1" Grid.ColumnSpan="2" Text="Ver legalidad" Clicked="B_Legality_Click" />
+            <!-- Izquierda: Caja / Equipo / Trucos -->
+            <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                <HorizontalStackLayout x:Name="BoxNav" Spacing="6" HorizontalOptions="Start">
+                    <Button ImageSource="{x:Static logic:Icons.Left}" WidthRequest="42" Padding="0" Clicked="OnPrevBox" />
+                    <controls:ComboPicker x:Name="CB_Box" Title="Caja" WidthRequest="170"
+                                          ItemsSource="{Binding BoxNames}"
+                                          SelectedValue="{Binding CurrentBox}" />
+                    <Button ImageSource="{x:Static logic:Icons.Right}" WidthRequest="42" Padding="0" Clicked="OnNextBox" />
+                </HorizontalStackLayout>
 
-                    <Label Grid.Row="2" Grid.ColumnSpan="2" Text="IMPORTAR (portapapeles / imagen)" Style="{StaticResource Section}" />
-                    <Button Grid.Row="3" Grid.Column="0" Text="Showdown" Clicked="B_ImportShowdownPKM_Click" />
-                    <Button Grid.Row="3" Grid.Column="1" Text="QR imagen" Clicked="B_ImportQR_Click" />
-                    <Button Grid.Row="4" Grid.ColumnSpan="2" Text="PKM base64" Clicked="B_ImportPKM_Click" />
+                <!-- Caja: los 30 huecos se generan en código y se adaptan al alto disponible -->
+                <Border x:Name="BoxFrame" Grid.Row="1" Padding="6" HorizontalOptions="Start" VerticalOptions="Fill">
+                    <Grid x:Name="BoxArea">
+                        <Image x:Name="PB_Wallpaper" Aspect="AspectFill" Opacity="0.28" VerticalOptions="Start" HorizontalOptions="Start" />
+                        <Grid x:Name="G_Box" RowSpacing="2" ColumnSpacing="2" Padding="4" VerticalOptions="Start" HorizontalOptions="Start" />
+                    </Grid>
+                </Border>
 
-                    <Label Grid.Row="5" Grid.ColumnSpan="2" Text="EXPORTAR" Style="{StaticResource Section}" />
-                    <Button Grid.Row="6" Grid.Column="0" Text="Showdown" Clicked="B_ExportShowdownPKM_Click" />
-                    <Button Grid.Row="6" Grid.Column="1" Text="Código QR" Clicked="B_ExportQR_Click" />
-                </Grid>
-                <Button Text="Copiar PKM (base64)" FontSize="14" Clicked="B_ExportPKM_Click" />
-            </VerticalStackLayout>
-        </ScrollView>
+                <!-- Equipo -->
+                <VerticalStackLayout x:Name="PartyArea" Grid.RowSpan="2" IsVisible="False" Spacing="12">
+                    <Border Padding="10" HorizontalOptions="Start">
+                        <Grid x:Name="G_Party" RowSpacing="6" ColumnSpacing="6" />
+                    </Border>
+                    <Label Text="A acciones · X copiar a la ficha · Y colocar la ficha aquí" Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+
+                <!-- Trucos -->
+                <VerticalStackLayout x:Name="CheatsArea" Grid.RowSpan="2" IsVisible="False" Spacing="8" WidthRequest="420" HorizontalOptions="Start">
+                    <Label Text="Modifican la partida directamente. Se aplican al guardar." Style="{StaticResource Secondary}" Margin="0,0,0,6" />
+                    <Button Text="Dinero al máximo" Clicked="B_Money_Max_Click" />
+                    <Button Text="Rellenar inventario" Clicked="B_Inventory_All_Click" />
+                    <Button Text="Curar todo el equipo" Clicked="B_HealParty_Click" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <!-- Derecha: ficha del Pokémon y acciones -->
+            <ScrollView Grid.Column="1" x:Name="SidePanel">
+                <VerticalStackLayout Spacing="16" Padding="0,0,4,0">
+                    <Border Style="{StaticResource Card}">
+                        <controls:PokemonCard x:Name="Card" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <Button Text="Editar" Style="{StaticResource Primary}" ImageSource="{x:Static logic:Icons.Edit}" Clicked="B_EditPanePKM_Click" />
+                        <Button Grid.Column="1" Text="Legalizar" ImageSource="{x:Static logic:Icons.Legalize}" Clicked="B_Legalize_Click" />
+                        <Button Grid.Row="1" Grid.ColumnSpan="2" Text="Informe de legalidad" Style="{StaticResource Ghost}"
+                                ImageSource="{x:Static logic:Icons.Report}" Clicked="B_Legality_Click" />
+                    </Grid>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="IMPORTAR" Style="{StaticResource Overline}" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Button Text="Showdown" Clicked="B_ImportShowdownPKM_Click" />
+                            <Button Grid.Column="1" Text="QR" Clicked="B_ImportQR_Click" />
+                            <Button Grid.Column="2" Text="Base64" Clicked="B_ImportPKM_Click" />
+                        </Grid>
+                        <Label Text="EXPORTAR" Style="{StaticResource Overline}" Margin="0,8,0,0" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Button Text="Showdown" Clicked="B_ExportShowdownPKM_Click" />
+                            <Button Grid.Column="1" Text="QR" Clicked="B_ExportQR_Click" />
+                            <Button Grid.Column="2" Text="Base64" Clicked="B_ExportPKM_Click" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
     </Grid>
 </ContentPage>

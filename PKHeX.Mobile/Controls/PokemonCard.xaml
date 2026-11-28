@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:PKHeX.Mobile.Models"
+             x:Class="PKHeX.Mobile.Controls.PokemonCard"
+             x:DataType="models:PokemonSummary">
+
+    <VerticalStackLayout Spacing="16">
+        <!-- Cabecera: sprite, nombre, nivel, tipos y legalidad -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+            <Border WidthRequest="104" HeightRequest="86" BackgroundColor="{StaticResource Surface2}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 10">
+                <Image Source="{Binding Sprite}" Aspect="AspectFit" Margin="4" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="6">
+                <Label Text="{Binding Name}" Style="{StaticResource H2}" LineBreakMode="TailTruncation" />
+                <HorizontalStackLayout Spacing="8">
+                    <Label Text="{Binding Subtitle}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                    <Label x:Name="L_Legal" FontFamily="{StaticResource FontMedium}" FontSize="12" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Types}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:TypeTag">
+                            <Border BackgroundColor="{Binding Color}" StrokeThickness="0" StrokeShape="RoundRectangle 5" Padding="8,2">
+                                <Label Text="{Binding Name}" TextColor="{Binding TextColor}" FontFamily="{StaticResource FontMedium}" FontSize="11" />
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- Datos -->
+        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Info}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="models:InfoRow">
+                    <Grid ColumnDefinitions="96,*">
+                        <Label Text="{Binding Label}" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding Value}" FontSize="13" LineBreakMode="TailTruncation" />
+                    </Grid>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+
+        <!-- Movimientos -->
+        <VerticalStackLayout Spacing="8" IsVisible="{Binding HasMoves}">
+            <Label Text="MOVIMIENTOS" Style="{StaticResource Overline}" />
+            <Grid x:Name="G_Moves" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8" />
+        </VerticalStackLayout>
+
+        <!-- Estadísticas -->
+        <VerticalStackLayout Spacing="7" IsVisible="{Binding HasStats}">
+            <Label Text="ESTADÍSTICAS" Style="{StaticResource Overline}" />
+            <VerticalStackLayout Spacing="7" BindableLayout.ItemsSource="{Binding Stats}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:StatRow">
+                        <Grid ColumnDefinitions="34,*,38" ColumnSpacing="10">
+                            <Label Text="{Binding Label}" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                            <ProgressBar Grid.Column="1" Progress="{Binding Fraction}" ProgressColor="{Binding Color}" VerticalOptions="Center" />
+                            <Label Grid.Column="2" Text="{Binding Value}" Style="{StaticResource Mono}" TextColor="{StaticResource TextPrimary}"
+                                   HorizontalTextAlignment="End" VerticalOptions="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+</ContentView>
