@@ -1,37 +1,73 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d"
              xmlns:vm="clr-namespace:PKHeX.ViewModels"
-             Title="Main Menu"
-             x:Class="PKHeX.Mobile.Views.Loader">
-    
+             xmlns:models="clr-namespace:PKHeX.Mobile.Models"
+             x:Class="PKHeX.Mobile.Views.Loader"
+             x:DataType="vm:LoadableViewModel"
+             Title="PKHeX Thor">
+
     <ContentPage.BindingContext>
-        <vm:LoadableViewModel x:Name="VM"/>
+        <vm:LoadableViewModel x:Name="VM" />
     </ContentPage.BindingContext>
 
-    <ContentPage.Content>
-        <StackLayout x:Name="SL_Main">
-            <StackLayout Orientation="Horizontal" Margin="20">
-                <Button Text="Cache New Save"
-                        x:Name="B_Cache"
-                        VerticalOptions="CenterAndExpand" 
-                        HorizontalOptions="StartAndExpand" 
-                        Clicked="TgrCacheTapped"/>
-                <Button Text="Open Selected Save"
-                        x:Name="B_Open"
-                        VerticalOptions="CenterAndExpand" 
-                        HorizontalOptions="EndAndExpand"
-                        IsVisible="False"
-                        Clicked="TgrOpenTapped"/>
-            </StackLayout>
-            <CollectionView Margin="20"
-                            x:Name="CV_Saves"
-                            ItemsSource="{Binding Saves}"
-                            ItemTemplate="{StaticResource LoadableSAVTemplate}"
-                            SelectionMode="Single"/>
-        </StackLayout>
-    </ContentPage.Content>
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Ajustes" Clicked="OnSettings" />
+        <ToolbarItem Text="Acerca de" Clicked="OnAbout" />
+    </ContentPage.ToolbarItems>
+
+    <Grid ColumnDefinitions="280,*" ColumnSpacing="16" Padding="16,8,16,12">
+
+        <!-- Panel izquierdo: acciones -->
+        <ScrollView Grid.Column="0">
+            <VerticalStackLayout Spacing="10">
+                <Label Text="PARTIDAS" Style="{StaticResource Section}" />
+                <Button x:Name="B_Scan" Text="Buscar partidas  [Y]" Style="{StaticResource Primary}" Clicked="OnScan" />
+                <Button x:Name="B_Pick" Text="Abrir archivo…  [Start]" Clicked="OnPick" />
+
+                <Border x:Name="PermissionBox" Padding="10" Stroke="{StaticResource Accent}" IsVisible="False">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Sin &quot;Acceso a todos los archivos&quot;: no se pueden leer ni sobrescribir las partidas de los emuladores." FontSize="13" />
+                        <Button Text="Conceder acceso" Clicked="OnGrant" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <HorizontalStackLayout Spacing="8">
+                    <ActivityIndicator IsRunning="{Binding IsScanning}" IsVisible="{Binding IsScanning}" HeightRequest="20" WidthRequest="20" />
+                    <Label Text="{Binding Status}" TextColor="{StaticResource TextMuted}" FontSize="13" LineBreakMode="WordWrap" WidthRequest="240" />
+                </HorizontalStackLayout>
+
+                <Label Text="CONTROLES" Style="{StaticResource Section}" />
+                <Label TextColor="{StaticResource TextMuted}" FontSize="12"
+                       Text="Cruceta/stick: mover · A: abrir · B: atrás&#10;Y: buscar · Start: abrir archivo · Select: ajustes" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Lista de partidas (ListView nativo: navegable con la cruceta) -->
+        <ListView Grid.Column="1"
+                  x:Name="LV_Saves"
+                  ItemsSource="{Binding Saves}"
+                  HasUnevenRows="False"
+                  RowHeight="76"
+                  SelectionMode="Single"
+                  SeparatorColor="#222222"
+                  BackgroundColor="{StaticResource Bg}"
+                  CachingStrategy="RecycleElement"
+                  ItemTapped="OnSaveTapped">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="models:LoadableSAV">
+                    <ViewCell>
+                        <Grid ColumnDefinitions="64,*" ColumnSpacing="12" Padding="6,6">
+                            <Image Source="{Binding ImageUrl}" Aspect="AspectFit" HeightRequest="56" WidthRequest="56" />
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                                <Label Text="{Binding Game}" FontAttributes="Bold" FontSize="16" />
+                                <Label Text="{Binding Summary}" FontSize="13" TextColor="{StaticResource TextMuted}" />
+                                <Label Text="{Binding Path}" FontSize="11" TextColor="#6A6A6A" LineBreakMode="MiddleTruncation" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </ViewCell>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
 </ContentPage>

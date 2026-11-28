@@ -15,7 +15,9 @@ namespace PKHeX.Mobile.Logic
             }
 
             var bakname = sav.Metadata.BAKName;
-            bakname = bakname.Substring(bakname.IndexOf('[')); // trim off filename
+            int bracket = bakname.IndexOf('[');
+            if (bracket >= 0)
+                bakname = bakname.Substring(bracket); // trim off filename
             return title + Path.GetFileNameWithoutExtension(bakname); // trim off ext
         }
     }

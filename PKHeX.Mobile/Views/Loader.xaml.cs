@@ -1,120 +1,173 @@
 ﻿using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using Acr.UserDialogs;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls;
 using PKHeX.Core;
 using PKHeX.Core.AutoMod;
+using PKHeX.Mobile.Logic;
 using PKHeX.Mobile.Models;
-using PKHeX.ViewModels;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
-using System.IO;
 
 namespace PKHeX.Mobile.Views
 {
-    [XamlCompilation(XamlCompilationOptions.Compile)]
-    public partial class Loader : ContentPage
+    public partial class Loader : ContentPage, IGamepadAware
     {
-        private static string outputFolder = "/storage/emulated/0/PkHex/";
+        private CancellationTokenSource _scanCts;
+        private bool _busy;
+        private bool _firstAppear = true;
+
+        public string GamepadHelp => "Cruceta: elegir partida · A: abrir · Y: buscar · Start: abrir archivo · Select: ajustes";
+
         public Loader()
         {
             InitializeComponent();
-            initialLoad();
         }
 
-        private async void initialLoad()
+        protected override void OnAppearing()
         {
+            base.OnAppearing();
+            PermissionBox.IsVisible = !StorageAccess.HasAllFilesAccess;
+            CompanionScreen.SetHelp(GamepadHelp);
+            CompanionScreen.ShowText("PKHeX Thor", "Elige una partida de la lista.\n\nLas partidas se buscan en las carpetas configuradas en Ajustes (RetroArch, ROMs, melonDS, PKHeX…).");
+
+            if (_firstAppear)
+            {
+                _firstAppear = false;
+                if (AppSettings.AutoScan && StorageAccess.HasAllFilesAccess)
+                    _ = Scan();
+                LV_Saves.Focus();
+            }
+        }
+
+        public bool OnGamepadButton(GamepadButton button)
+        {
+            switch (button)
+            {
+                case GamepadButton.Y:
+                    OnScan(this, EventArgs.Empty);
+                    return true;
+                case GamepadButton.Start:
+                    OnPick(this, EventArgs.Empty);
+                    return true;
+                case GamepadButton.Select:
+                    OnSettings(this, EventArgs.Empty);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private async void OnScan(object sender, EventArgs e) => await Scan();
+
+        private async Task Scan()
+        {
+            if (!StorageAccess.HasAllFilesAccess)
+            {
+                if (await Dialogs.Confirm("Permiso necesario", "Para buscar partidas hace falta \"Acceso a todos los archivos\". ¿Abrir los ajustes de Android?"))
+                    StorageAccess.RequestAllFilesAccess();
+                return;
+            }
+
+            _scanCts?.Cancel();
+            var cts = _scanCts = new CancellationTokenSource();
+            VM.IsScanning = true;
+            VM.Status = "Buscando partidas…";
+            int found = 0;
             try
             {
-                if (CV_Saves.SelectedItem == null)
+                await SaveIO.ScanAsync(AppSettings.ScanFolders, sav =>
                 {
-                    if (Directory.Exists(outputFolder))
+                    // Los objetos de la lista (y su icono) se preparan en el hilo de búsqueda.
+                    var path = sav.Metadata.FilePath;
+                    var item = new LoadableSAV(path, sav);
+                    MainThread.BeginInvokeOnMainThread(() =>
                     {
-                        foreach (string filePath in Directory.EnumerateFiles(outputFolder, "*", SearchOption.AllDirectories))
-                        {
-                            var sav = Logic.FileUtil.TryGetSaveFile(filePath);
-                            if (sav != null)
-                            {
-                                var match = VM.Saves.FirstOrDefault(z => z.LocatedAt(sav.Metadata.FilePath));
-                                if (match != null)
-                                    CV_Saves.SelectedItem = match;
-                                else
-                                    await LoadNewSaveFile(sav).ConfigureAwait(false);
-                            }
-                        }
-                    }
-                }
-            } catch
+                        if (cts.IsCancellationRequested || VM.Saves.Any(z => z.LocatedAt(path)))
+                            return;
+                        VM.Saves.Add(item);
+                        found++;
+                        VM.Status = $"Buscando… {found} encontradas";
+                    });
+                }, cts.Token);
+                VM.Status = VM.Saves.Count == 0
+                    ? "No se encontraron partidas. Revisa las carpetas en Ajustes o usa \"Abrir archivo…\"."
+                    : $"{VM.Saves.Count} partidas.";
+            }
+            catch (OperationCanceledException)
             {
-                //first time load, ignore error
-                return;
+            }
+            catch (Exception ex)
+            {
+                VM.Status = $"Error en la búsqueda: {ex.Message}";
+            }
+            finally
+            {
+                if (ReferenceEquals(cts, _scanCts))
+                    VM.IsScanning = false;
             }
         }
 
-        private async void TgrOpenTapped(object sender, EventArgs e)
+        private async void OnPick(object sender, EventArgs e)
         {
-            if (IsBusy)
+            if (_busy)
                 return;
-            IsBusy = true;
-            await Open((LoadableSAV)CV_Saves.SelectedItem).ConfigureAwait(false);
-            IsBusy = false;
+            _busy = true;
+            try
+            {
+                var sav = await SaveIO.PickSaveFile();
+                if (sav == null)
+                    return;
+                var match = VM.Saves.FirstOrDefault(z => z.LocatedAt(sav.Metadata.FilePath));
+                var item = match ?? new LoadableSAV(sav.Metadata.FilePath, sav);
+                if (match == null)
+                    VM.Saves.Insert(0, item);
+                await Open(item);
+            }
+            finally
+            {
+                _busy = false;
+            }
         }
 
-        private async void TgrCacheTapped(object sender, EventArgs e)
+        private async void OnSaveTapped(object sender, ItemTappedEventArgs e)
         {
-            if (IsBusy)
+            if (_busy || e.Item is not LoadableSAV item)
                 return;
-            IsBusy = true;
-
-            var sav = await Logic.FileUtil.TryGetSaveFile().ConfigureAwait(false);
-            if (sav == null)
+            _busy = true;
+            try
             {
-                IsBusy = false;
-                return;
+                await Open(item);
             }
-
-            var match = VM.Saves.FirstOrDefault(z => z.LocatedAt(sav.Metadata.FilePath));
-            if (match != null)
-                CV_Saves.SelectedItem = match;
-            else
-                await LoadNewSaveFile(sav).ConfigureAwait(false);
-            IsBusy = false;
+            finally
+            {
+                _busy = false;
+            }
         }
 
-        private async Task LoadNewSaveFile(SaveFile sav)
+        private async Task Open(LoadableSAV item)
         {
-            if (sav == null)
-            {
-                await UserDialogs.Instance.AlertAsync("No Save File selected.").ConfigureAwait(false);
-                return;
-            }
-
+            var sav = item.File;
             if (!sav.ChecksumsValid)
             {
-                const string proceed = "Continue";
-                var result = await UserDialogs.Instance.ActionSheetAsync("Bad checksums detected.", "Abort", null, null, proceed).ConfigureAwait(false);
-                if (result != proceed)
+                if (!await Dialogs.Confirm("Checksums incorrectos", "La partida tiene checksums inválidos. ¿Abrirla de todos modos?", "Continuar", "Cancelar"))
                     return;
             }
 
-            Device.BeginInvokeOnMainThread(() =>
-            {
-                var l = new LoadableSAV(sav.Metadata.FilePath, sav);
-                TrainerSettings.Register(sav);
-                VM.Saves.Add(l);
-                CV_Saves.SelectedItem = l;
-                B_Open.IsVisible = true;
-            });
+            // Se vuelve a leer del disco para no arrastrar cambios descartados de una sesión anterior.
+            var fresh = SaveIO.CanSaveInPlace(sav) ? SaveIO.TryGetSaveFile(sav.Metadata.FilePath) ?? sav : sav;
+            TrainerSettings.Register(fresh);
+            await Navigation.PushAsync(new SaveEditor(fresh), true);
         }
 
-        private async Task Open(LoadableSAV l)
+        private async void OnGrant(object sender, EventArgs e)
         {
-            var sav = l.File;
-            sav.State.Edited = true;
-            var ed = new SaveEditor();
-            var binding = (SaveFileViewModel)ed.BindingContext;
-            binding.Initialize(sav);
-            await Navigation.PushAsync(page: ed, true).ConfigureAwait(false);
+            StorageAccess.RequestAllFilesAccess();
+            await Task.CompletedTask;
         }
+
+        private async void OnSettings(object sender, EventArgs e) => await Navigation.PushAsync(new SettingsPage());
+
+        private async void OnAbout(object sender, EventArgs e) => await Navigation.PushAsync(new AboutPage());
     }
 }

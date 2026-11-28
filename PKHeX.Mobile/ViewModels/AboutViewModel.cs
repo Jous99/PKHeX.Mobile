@@ -1,7 +1,7 @@
 ﻿using System.Windows.Input;
-using Xamarin.Essentials;
-using Xamarin.Forms;
-using AppInfo = PKHeX.Mobile.Logic.AppInfo;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls;
+using PKHeX.Mobile.Logic;
 
 namespace PKHeX.ViewModels
 {
@@ -9,11 +9,14 @@ namespace PKHeX.ViewModels
     {
         public AboutViewModel()
         {
-            Title = "About PKHeX Mobile";
-
-            OpenWebCommand = new Command(async () => await Launcher.OpenAsync(AppInfo.GitHubLink).ConfigureAwait(false));
+            Title = "Acerca de PKHeX Thor";
+            OpenRepoCommand = new Command(async () => await Launcher.Default.OpenAsync(AppSettings.GitHubLink));
+            OpenUpstreamCommand = new Command(async () => await Launcher.Default.OpenAsync(AppSettings.UpstreamLink));
         }
 
-        public ICommand OpenWebCommand { get; }
+        public string Version => $"Versión {AppInfo.Current.VersionString} (build {AppInfo.Current.BuildString})";
+
+        public ICommand OpenRepoCommand { get; }
+        public ICommand OpenUpstreamCommand { get; }
     }
 }

@@ -1,6 +1,9 @@
-﻿using PKHeX.Core;
+﻿using Microsoft.Maui;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls;
+using PKHeX.Core;
 using PKHeX.Mobile.Logic;
-using Xamarin.Forms;
+using PKHeX.Mobile.Views;
 
 namespace PKHeX
 {
@@ -9,24 +12,18 @@ namespace PKHeX
         public App()
         {
             InitializeComponent();
-            MainPage = new AppShell();
+            UserAppTheme = AppTheme.Dark;
+            ApplyLanguage(AppSettings.GameLanguage);
         }
 
-        protected override void OnStart()
-        {
-            // Handle when your app starts
-            Licensing.LoadLicenses();
-            GameInfo.Strings = GameInfo.GetStrings(GameInfo.CurrentLanguage);
-        }
+        protected override Window CreateWindow(IActivationState activationState)
+            => new(new NavigationPage(new Loader())) { Title = "PKHeX Thor" };
 
-        protected override void OnSleep()
+        /// <summary> Idioma de los textos del juego (nombres de especies, movimientos, objetos...). </summary>
+        public static void ApplyLanguage(string lang)
         {
-            // Handle when your app sleeps
-        }
-
-        protected override void OnResume()
-        {
-            // Handle when your app resumes
+            GameInfo.CurrentLanguage = lang;
+            GameInfo.Strings = GameInfo.GetStrings(lang);
         }
     }
 }

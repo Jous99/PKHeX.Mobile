@@ -21,11 +21,24 @@ namespace PKHeX.Drawing
         {
             if (baseLayer == null)
                 return overLayer;
+            if (overLayer == null)
+                return baseLayer;
             var img = baseLayer.Copy();
-            var rect = new SKRect(x, y, overLayer.Width + x, overLayer.Height + y);
             using var gr = new SKCanvas(img);
-            gr.DrawBitmap(overLayer, rect);
+            using var over = SKImage.FromBitmap(overLayer);
+            gr.DrawImage(over, x, y, new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None));
             return img;
+        }
+
+        /// <summary>
+        /// Escala por vecino más cercano (pixel art nítido en pantallas de alta densidad).
+        /// </summary>
+        public static SKBitmap ScaleNearest(SKBitmap img, int factor)
+        {
+            if (img == null || factor <= 1)
+                return img;
+            var info = new SKImageInfo(img.Width * factor, img.Height * factor, img.ColorType, img.AlphaType);
+            return img.Resize(info, new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None));
         }
 
         public static SKBitmap ChangeOpacity(SKBitmap img, double trans)

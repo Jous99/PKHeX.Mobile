@@ -1,16 +1,19 @@
-﻿using System.ComponentModel;
-using Xamarin.Forms;
+﻿using Microsoft.Maui.Controls;
+using PKHeX.Mobile.Logic;
 
 namespace PKHeX.Mobile.Views
 {
-    // Learn more about making custom code visible in the Xamarin.Forms previewer
-    // by visiting https://aka.ms/xamarinforms-previewer
-    [DesignTimeVisible(false)]
     public partial class AboutPage : ContentPage
     {
         public AboutPage()
         {
             InitializeComponent();
+        }
+
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            CompanionScreen.SetHelp("B: volver");
         }
     }
 }

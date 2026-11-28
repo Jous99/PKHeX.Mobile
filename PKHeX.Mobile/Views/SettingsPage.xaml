@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:PKHeX.Mobile.Controls"
+             x:Class="PKHeX.Mobile.Views.SettingsPage"
+             Title="Ajustes">
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="20" Padding="16,8">
+        <ScrollView Grid.Column="0">
+            <VerticalStackLayout Spacing="10">
+                <Label Text="PERMISOS" Style="{StaticResource Section}" />
+                <Label x:Name="L_Access" />
+                <Button x:Name="B_Access" Text="Abrir ajustes de acceso a archivos" Clicked="OnAccess" />
+
+                <Label Text="IDIOMA DE LOS DATOS DEL JUEGO" Style="{StaticResource Section}" />
+                <controls:ComboPicker x:Name="CB_Lang" Title="Idioma" />
+
+                <Label Text="CONSOLA" Style="{StaticResource Section}" />
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                    <Label Text="Usar la pantalla inferior como panel de información" VerticalTextAlignment="Center" />
+                    <Switch Grid.Column="1" x:Name="SW_Second" />
+                    <Label Grid.Row="1" Text="Marcar Pokémon ilegales en la caja (más lento)" VerticalTextAlignment="Center" />
+                    <Switch Grid.Row="1" Grid.Column="1" x:Name="SW_Illegal" />
+                    <Label Grid.Row="2" Text="Buscar partidas al iniciar" VerticalTextAlignment="Center" />
+                    <Switch Grid.Row="2" Grid.Column="1" x:Name="SW_AutoScan" />
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="8">
+            <Label Text="CARPETAS DE BÚSQUEDA (una por línea)" Style="{StaticResource Section}" />
+            <Editor Grid.Row="1" x:Name="ED_Folders" FontFamily="monospace" FontSize="12" />
+            <HorizontalStackLayout Grid.Row="2" Spacing="8">
+                <Button Text="Guardar carpetas" Style="{StaticResource Primary}" Clicked="OnSaveFolders" />
+                <Button Text="Restablecer" Clicked="OnResetFolders" />
+            </HorizontalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>

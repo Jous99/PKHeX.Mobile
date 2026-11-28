@@ -1,31 +1,25 @@
 ﻿using System.Collections.ObjectModel;
-using System.Linq;
-using System.Windows.Input;
 using PKHeX.Mobile.Models;
-using Xamarin.Forms;
 
 namespace PKHeX.ViewModels
 {
     public class LoadableViewModel : BaseViewModel
     {
-        public ObservableCollection<LoadableSAV> Saves { get; set; } = new ObservableCollection<LoadableSAV>();
-        public ObservableCollection<LoadableSAV> Filtered { get; set; }
+        private string status = "Pulsa \"Buscar partidas\" o abre un archivo.";
+        private bool scanning;
 
-        public ICommand SearchCommand => new Command<string>(SearchItems);
+        public ObservableCollection<LoadableSAV> Saves { get; } = new();
 
-        private void SearchItems(string query)
+        public string Status
         {
-            if (string.IsNullOrWhiteSpace(query))
-            {
-                Filtered = null;
-            }
-            else
-            {
-                var filteredItems = Saves
-                    .Where(bear => bear.File.Metadata.FileName is { } s && s.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                    .ToList();
-                Filtered = new ObservableCollection<LoadableSAV>(filteredItems);
-            }
+            get => status;
+            set => SetProperty(ref status, value);
+        }
+
+        public bool IsScanning
+        {
+            get => scanning;
+            set => SetProperty(ref scanning, value);
         }
     }
 }

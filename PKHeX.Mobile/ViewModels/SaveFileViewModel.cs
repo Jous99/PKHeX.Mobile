@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using MvvmHelpers;
 using PKHeX.Core;
 using PKHeX.Mobile.Logic;
 
@@ -8,56 +7,60 @@ namespace PKHeX.ViewModels
 {
     public class SaveFileViewModel : BaseViewModel
     {
+        private PKM pane;
+        private int c_box = -1;
+        private int p_box = -1;
+
+        public SaveFile SAV { get; private set; }
+
+        /// <summary> Hay cambios sin guardar. </summary>
+        public bool Dirty { get; set; }
+
+        public List<ComboItem> BoxNames { get; } = new();
+
+        /// <summary> Contenido de la caja actual (se vuelca a la partida al cambiar de caja o guardar). </summary>
+        public PKM[] BoxData { get; private set; } = System.Array.Empty<PKM>();
+
+        public List<PKM> PartyData { get; private set; } = new();
+
         public void Initialize(SaveFile s)
         {
             SAV = s;
+            Title = InfoUtil.GetProgramTitle(s);
+            GameInfo.FilteredSources = new FilteredGameDataSource(s, GameInfo.Sources);
+
             if (s.HasBox)
             {
-                BoxNames.AddRange(Enumerable.Range(0, s.BoxCount).Select(s.GetBoxName).ToArray());
+                BoxNames.Clear();
+                BoxNames.AddRange(Enumerable.Range(0, s.BoxCount).Select(i => new ComboItem(s.GetBoxName(i), i)));
                 int box = s.CurrentBox;
                 CurrentBox = box <= 0 ? 0 : box % s.BoxCount;
             }
 
-            var pk = s.BlankPKM;
+            var party = s.PartyData.ToList();
+            while (party.Count < 6)
+                party.Add(s.BlankPKM);
+            PartyData = party;
+            OnPropertyChanged(nameof(PartyData));
+
+            // Panel activo: el primer Pokémon del equipo, o uno de ejemplo.
+            var first = party.FirstOrDefault(z => z.Species != 0);
+            if (first != null)
             {
-                pk.Species = 25; pk.Nickname = "Test"; pk.Language = 2; pk.IsNicknamed = true; pk.HeldItem = 1;
-                pk.Move1 = 1; pk.Move2 = 4; pk.Move3 = 8; pk.Move4 = 17;
+                Pane = first.Clone();
+            }
+            else
+            {
+                var pk = s.BlankPKM;
+                pk.Species = 25;
+                pk.Language = (int)LanguageID.English;
+                pk.CurrentLevel = 5;
+                pk.Move1 = 84; // Impactrueno
                 pk.PID = Util.Rand32();
-            }
-            pk.Heal();
-            pk.RefreshChecksum();
-
-            Pane = pk;
-
-            IEnumerable<PKM> GetFullParty(IEnumerable<PKM> init, int count)
-            {
-                int ctr = 0;
-                foreach (var p in init)
-                {
-                    ctr++;
-                    yield return p;
-                }
-                for (int i = ctr; i < count; i++)
-                    yield return s.BlankPKM;
-            }
-            PartyData = new ObservableRangeCollection<PKM>(GetFullParty(SAV.PartyData, 6));
-        }
-
-        private SaveFile sav;
-        private PKM pane;
-        private PKM selected;
-        private int c_box = -1;
-        private int p_box = -1;
-
-        public SaveFile SAV
-        {
-            get => sav;
-            set
-            {
-                if (sav == value)
-                    return;
-                sav = value;
-                Title = InfoUtil.GetProgramTitle(sav);
+                pk.ClearNickname();
+                pk.Heal();
+                pk.RefreshChecksum();
+                Pane = pk;
             }
         }
 
@@ -66,41 +69,29 @@ namespace PKHeX.ViewModels
             get => pane;
             set
             {
-                if (pane == value)
-                    return;
                 pane = value;
-                UpdatePaneSprite();
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ShowdownText));
             }
         }
 
-        public PKM Selected
+        public void UpdatePaneSprite()
         {
-            get => selected;
-            set
-            {
-                if (ReferenceEquals(selected, value))
-                    return;
-                selected = value;
-            }
+            OnPropertyChanged(nameof(Pane));
+            OnPropertyChanged(nameof(ShowdownText));
         }
 
-        public void UpdatePaneSprite() => OnPropertyChanged(nameof(Pane));
-
-        public string ShowdownText {
-            get
-            {
-                if (selected == null) return ShowdownParsing.GetShowdownText(pane);
-                return ShowdownParsing.GetShowdownText(selected);
-            }
-        }
-
-        public ObservableRangeCollection<string> BoxNames { get; } = new ObservableRangeCollection<string>();
+        public string ShowdownText => pane == null || pane.Species == 0 ? "(vacío)" : ShowdownParsing.GetShowdownText(pane);
 
         public int CurrentBox
         {
             get => c_box;
             set
             {
+                if (SAV == null || !SAV.HasBox)
+                    return;
+                var count = SAV.BoxCount;
+                value = ((value % count) + count) % count; // con vuelta
                 if (!SetProperty(ref c_box, value))
                     return;
                 ChangeBox(value);
@@ -110,19 +101,18 @@ namespace PKHeX.ViewModels
         private void ChangeBox(int index)
         {
             if (p_box >= 0)
-                SAV.SetBoxData(CurrentBoxData, p_box);
+                SAV.SetBoxData(BoxData, p_box);
             SAV.CurrentBox = p_box = index;
-            CurrentBoxData = new ObservableRangeCollection<PKM>(SAV.GetBoxData(index));
+            BoxData = SAV.GetBoxData(index);
+            OnPropertyChanged(nameof(BoxData));
         }
 
         public void FinalizeExport()
         {
             if (p_box >= 0)
-                SAV.SetBoxData(CurrentBoxData, p_box);
-            SAV.PartyData = PartyData;
+                SAV.SetBoxData(BoxData, p_box);
+            if (SAV.HasParty)
+                SAV.PartyData = PartyData;
         }
-
-        public ObservableRangeCollection<PKM> CurrentBoxData { get; set; }
-        public ObservableRangeCollection<PKM> PartyData { get; set; }
     }
 }

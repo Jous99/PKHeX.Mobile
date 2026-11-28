@@ -1,80 +1,27 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d"
-             x:Class="PKHeX.Mobile.Views.AboutPage"
              xmlns:vm="clr-namespace:PKHeX.ViewModels"
+             x:Class="PKHeX.Mobile.Views.AboutPage"
+             x:DataType="vm:AboutViewModel"
              Title="{Binding Title}">
-    
+
     <ContentPage.BindingContext>
         <vm:AboutViewModel />
     </ContentPage.BindingContext>
-    
-    <ContentPage.Resources>
-        <ResourceDictionary>
-            <Color x:Key="Primary">#2196F3</Color>
-            <Color x:Key="Accent">#96d1ff</Color>
-            <Color x:Key="LightTextColor">#999999</Color>
-        </ResourceDictionary>
-    </ContentPage.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <StackLayout BackgroundColor="{StaticResource Accent}" VerticalOptions="FillAndExpand" HorizontalOptions="Fill">
-            <StackLayout Orientation="Horizontal" HorizontalOptions="Center" VerticalOptions="Center">
-                <ContentView Padding="0,20,0,20" VerticalOptions="FillAndExpand">
-                    <Image Source="xamarin_logo.png" VerticalOptions="Center" HeightRequest="64" />
-                </ContentView>
-            </StackLayout>
-        </StackLayout>
-        <ScrollView Grid.Row="1">
-            <StackLayout Orientation="Vertical" Padding="16,20,16,20" Spacing="10">
-                <Label FontSize="22">
-                    <Label.FormattedText>
-                        <FormattedString>
-                            <FormattedString.Spans>
-                                <Span Text="PKHeX Mobile" FontAttributes="Bold" FontSize="24" />
-                                <Span Text=" " />
-                                <Span Text="by Kaphotics &amp; contributors" ForegroundColor="{StaticResource LightTextColor}" FontSize="Micro" />
-                            </FormattedString.Spans>
-                        </FormattedString>
-                    </Label.FormattedText>
-                </Label>
-                <Label>
-                    <Label.FormattedText>
-                        <FormattedString>
-                            <FormattedString.Spans>
-                                <Span Text="This app is written in C# and native APIs using the" />
-                                <Span Text=" " />
-                                <Span Text="Xamarin Platform" FontAttributes="Bold" />
-                                <Span Text="." />
-                            </FormattedString.Spans>
-                        </FormattedString>
-                    </Label.FormattedText>
-                </Label>
-                <Label>
-                    <Label.FormattedText>
-                        <FormattedString>
-                            <FormattedString.Spans>
-                                <Span Text="Specialized controls are provided by" />
-                                <Span Text=" " />
-                                <Span Text="Syncfusion" FontAttributes="Bold" />
-                                <Span Text="." />
-                            </FormattedString.Spans>
-                        </FormattedString>
-                    </Label.FormattedText>
-                </Label>
-                <Button Margin="0,20,0,0" Text="GitHub Repository"
-                        Command="{Binding OpenWebCommand}"
-                        BackgroundColor="{StaticResource Primary}"
-                        TextColor="White" />
-            </StackLayout>
-        </ScrollView>
-    </Grid>
-    
+    <ScrollView>
+        <VerticalStackLayout Padding="24,16" Spacing="10" MaximumWidthRequest="760">
+            <Label Text="PKHeX Thor" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Accent}" />
+            <Label Text="{Binding Version}" TextColor="{StaticResource TextMuted}" />
+            <Label Text="Editor de partidas Pokémon para Android, adaptado a la consola AYN Thor: .NET MAUI, tema AMOLED, control completo con mando y pantalla inferior como panel de información." />
+            <Label Text="Basado en PKHeX.Mobile de Kaphotics y colaboradores (kwsch/PKHeX.Mobile). Usa PKHeX.Core y PKHeX.Core.AutoMod." />
+            <Label Text="Licencia: GNU GPL v3. El código fuente de esta versión está disponible en el repositorio." TextColor="{StaticResource TextMuted}" />
+            <Label Text="No apoyamos ni toleramos hacer trampas a costa de otros. No uses Pokémon modificados en combates o intercambios con quien no lo sepa." TextColor="{StaticResource TextMuted}" FontSize="13" />
+            <HorizontalStackLayout Spacing="10" Margin="0,12,0,0">
+                <Button Text="Repositorio de esta versión" Style="{StaticResource Primary}" Command="{Binding OpenRepoCommand}" />
+                <Button Text="Proyecto original" Command="{Binding OpenUpstreamCommand}" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

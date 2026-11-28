@@ -2,497 +2,641 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-
-using Acr.UserDialogs;
-
+using Microsoft.Maui;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls;
 using PKHeX.Core;
 using PKHeX.Core.AutoMod;
 using PKHeX.Drawing;
 using PKHeX.Mobile.Logic;
 using PKHeX.ViewModels;
-
-using SkiaSharp.Views.Forms;
-
-using Xamarin.Essentials;
-using Xamarin.Forms;
+using SkiaSharp;
 
 namespace PKHeX.Mobile.Views
 {
-    [DesignTimeVisible(false)]
-    public partial class SaveEditor : ContentPage
+    public partial class SaveEditor : ContentPage, IGamepadAware
     {
-        public SaveEditor()
+        private enum Tab { Box, Party, Cheats }
+
+        private readonly SaveFileViewModel VM = new();
+        private readonly ImageButton[] BoxSlots = new ImageButton[30];
+        private readonly ImageButton[] PartySlots = new ImageButton[6];
+
+        private Tab _tab = Tab.Box;
+        private int _focusedSlot = -1;   // hueco con el foco de la cruceta
+        private bool _focusedParty;
+        private int _renderVersion;      // descarta renders de cajas que ya no están en pantalla
+        private bool _busy;
+
+        public string GamepadHelp =>
+            "L1/R1: caja anterior/siguiente · A: acciones del hueco\n" +
+            "X: copiar hueco al panel · Y: colocar panel en el hueco\n" +
+            "Select: Caja/Equipo/Trucos · Start: guardar · B: salir";
+
+        public SaveEditor(SaveFile sav)
         {
             InitializeComponent();
-            VM.PropertyChanged += SpecialHandleChange;
-
-            BoxSprites = new[]
-            {
-                PB_01, PB_02, PB_03, PB_04, PB_05, PB_06,
-                PB_07, PB_08, PB_09, PB_10, PB_11, PB_12,
-                PB_13, PB_14, PB_15, PB_16, PB_17, PB_18,
-                PB_19, PB_20, PB_21, PB_22, PB_23, PB_24,
-                PB_25, PB_26, PB_27, PB_28, PB_29, PB_30,
-            };
-            PartySprites = new[]
-            {
-                PP_01, PP_02, PP_03, PP_04, PP_05, PP_06,
-            };
-
-            var grPane = new TapGestureRecognizer { NumberOfTapsRequired = 2 };
-            grPane.Tapped += (s, e) => EditPanePKM();
-            PB_00.GestureRecognizers.Add(grPane);
-
-            var grPV = new TapGestureRecognizer { NumberOfTapsRequired = 1 };
-            grPV.Tapped += (s, e) => UpdateSelectedPKM(VM.Pane);
-            PB_00.GestureRecognizers.Add(grPV);
-
-            var grSB = new TapGestureRecognizer { NumberOfTapsRequired = 1 };
-            grSB.Tapped += SelectBoxPKM;
-            foreach (var pb in BoxSprites)
-                pb.GestureRecognizers.Add(grSB);
-
-            var grSP = new TapGestureRecognizer { NumberOfTapsRequired = 1 };
-            grSP.Tapped += SelectPartyPKM;
-            foreach (var pb in PartySprites)
-                pb.GestureRecognizers.Add(grSP);
-
-            var grB = new TapGestureRecognizer {NumberOfTapsRequired = 2};
-            grB.Tapped += TapSpriteBox;
-            foreach (var pb in BoxSprites)
-                pb.GestureRecognizers.Add(grB);
-
-            var grP = new TapGestureRecognizer { NumberOfTapsRequired = 2 };
-            grP.Tapped += TapSpriteParty;
-            foreach (var pb in PartySprites)
-                pb.GestureRecognizers.Add(grP);
-
-            B_Left.Clicked  += (s, e) => VM.CurrentBox = (VM.CurrentBox + VM.SAV.BoxCount - 1) % VM.SAV.BoxCount; // -1, wrap around
-            B_Right.Clicked += (s, e) => VM.CurrentBox = (VM.CurrentBox                   + 1) % VM.SAV.BoxCount; // +1, wrap around
-            CB_CurrentBox.SelectionChanged += (s, e) => VM.CurrentBox = CB_CurrentBox.SelectedIndex;
+            BuildSlots();
+            BindingContext = VM;
+            VM.PropertyChanged += OnVMPropertyChanged;
+            VM.Initialize(sav);
+            if (!sav.HasBox)
+                ShowTab(Tab.Party);
+            else
+                ShowTab(Tab.Box);
+            RenderParty();
+            RenderPane();
         }
 
-        private readonly Image[] BoxSprites, PartySprites;
-
-        private void SpecialHandleChange(object sender, PropertyChangedEventArgs args)
+        protected override void OnAppearing()
         {
-            switch (args.PropertyName)
+            base.OnAppearing();
+            CompanionScreen.SetHelp(GamepadHelp);
+            ShowPaneOnCompanion();
+        }
+
+        #region Construcción de huecos
+
+        private void BuildSlots()
+        {
+            for (int c = 0; c < 6; c++)
+                G_Box.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+            for (int r = 0; r < 5; r++)
+                G_Box.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+            for (int i = 0; i < BoxSlots.Length; i++)
             {
-                case nameof(SaveFileViewModel.Pane):
-                    LoadPKM(VM.Pane, PB_00);
-                    break;
-                case nameof(SaveFileViewModel.CurrentBoxData):
-                    var boxData = VM.CurrentBoxData;
-                    for (int i = 0; i < boxData.Count; i++)
-                        LoadPKM(boxData[i], BoxSprites[i]);
-                    PB_Box.Source = (SKBitmapImageSource)VM.SAV.WallpaperSKBitmap(VM.CurrentBox);
+                var slot = CreateSlot(i, false);
+                BoxSlots[i] = slot;
+                G_Box.Add(slot, i % 6, i / 6);
+            }
+
+            for (int c = 0; c < 3; c++)
+                G_Party.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+            G_Party.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            G_Party.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            for (int i = 0; i < PartySlots.Length; i++)
+            {
+                var slot = CreateSlot(i, true);
+                slot.WidthRequest = 102;
+                slot.HeightRequest = 84;
+                PartySlots[i] = slot;
+                G_Party.Add(slot, i % 3, i / 3);
+            }
+        }
+
+        private ImageButton CreateSlot(int index, bool party)
+        {
+            var slot = new ImageButton { Style = (Style)Application.Current.Resources["Slot"] };
+            slot.Clicked += async (_, _) => await OnSlotClicked(index, party);
+            slot.Focused += (_, _) =>
+            {
+                _focusedSlot = index;
+                _focusedParty = party;
+                var pk = GetSlotData(index, party);
+                if (pk != null && pk.Species != 0)
+                    CompanionScreen.ShowPokemon($"{(party ? "Equipo" : VM.BoxNames.ElementAtOrDefault(VM.CurrentBox)?.Text)} · {index + 1}", pk.Sprite(), ShowdownParsing.GetShowdownText(pk));
+                else
+                    CompanionScreen.ShowText($"Hueco {index + 1}", "(vacío)\n\nY: colocar aquí el Pokémon activo.");
+            };
+            return slot;
+        }
+
+        #endregion
+
+        #region Render
+
+        private void OnVMPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(SaveFileViewModel.BoxData):
+                    RenderBox();
                     break;
                 case nameof(SaveFileViewModel.PartyData):
-                    var partyData = VM.PartyData;
-                    for (int i = 0; i < partyData.Count; i++)
-                        LoadPKM(partyData[i], PartySprites[i]);
+                    RenderParty();
                     break;
-                case nameof(SaveFileViewModel.CurrentBox):
-                    CB_CurrentBox.SelectedValue = VM.BoxNames[VM.CurrentBox];
+                case nameof(SaveFileViewModel.Pane):
+                    RenderPane();
                     break;
             }
         }
 
-        private void SelectBoxPKM(object sender, EventArgs e)
+        /// <summary>
+        /// Genera los sprites (y el análisis de legalidad de cada hueco) en segundo plano: antes se
+        /// hacía en el hilo de la UI y cambiar de caja bloqueaba la app.
+        /// </summary>
+        private void RenderBox()
         {
-            int index = Array.IndexOf(BoxSprites, (Image)sender);
-            var arr = VM.CurrentBoxData;
-            if ((uint) index >= arr.Count)
-                return;
-            UpdateSelectedPKM(arr[index]);
-        }
+            var version = Interlocked.Increment(ref _renderVersion);
+            var data = VM.BoxData.ToArray();
+            var sav = VM.SAV;
+            int box = VM.CurrentBox;
+            bool flag = AppSettings.FlagIllegal;
+            PB_Wallpaper.Source = ImageSourceUtil.ToSource(sav.WallpaperSKBitmap(box), 1);
 
-        private void SelectPartyPKM(object sender, EventArgs e)
-        {
-            int index = Array.IndexOf(PartySprites, (Image)sender);
-            var arr = VM.PartyData;
-            if ((uint)index >= arr.Count)
-                return;
-            UpdateSelectedPKM(arr[index]);
-        }
-
-        private async void TapSpriteBox(object sender, EventArgs e)
-        {
-            var img = (Image)sender;
-            int index = Array.IndexOf(BoxSprites, (Image)sender);
-            var arr = VM.CurrentBoxData;
-            if ((uint)index >= arr.Count)
-                return;
-
-            await TapStoredPKM(arr, index, img).ConfigureAwait(false);
-        }
-
-        private async void TapSpriteParty(object sender, EventArgs e)
-        {
-            var img = (Image)sender;
-            int index = Array.IndexOf(PartySprites, (Image)sender);
-            var arr = VM.PartyData;
-            if ((uint)index >= arr.Count)
-                return;
-
-            await TapStoredPKM(arr, index, img).ConfigureAwait(false);
-        }
-
-        private void UpdateSelectedPKM(PKM pkm) => VM.Selected = pkm;
-
-        private async Task TapStoredPKM(IList<PKM> arr, int index, Image img)
-        {
-            var pk = arr[index];
-            var selected = await GetSimpleOption(pk, index).ConfigureAwait(false);
-            if (selected < 0)
-                return; // cancel
-
-            switch (selected)
+            _ = Task.Run(() =>
             {
-                case 0: // View
-                    VM.Pane = pk.Clone();
-                    await UserDialogs.Instance.AlertAsync(new ShowdownSet(pk).Text).ConfigureAwait(false);
-                    return;
-                case 1: // Set
-                    LoadPKM(arr[index] = VM.Pane.Clone(), img);
-                    return;
-                case 2: // Delete
-                    LoadPKM(arr[index] = VM.SAV.BlankPKM, img);
-                    return;
+                var sprites = new SKBitmap[data.Length];
+                for (int i = 0; i < data.Length; i++)
+                {
+                    if (version != _renderVersion)
+                        return;
+                    sprites[i] = SafeSprite(data[i], sav, box, i, flag);
+                }
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (version != _renderVersion)
+                        return;
+                    for (int i = 0; i < BoxSlots.Length; i++)
+                        ApplySlot(BoxSlots[i], i < data.Length ? data[i] : null, i < sprites.Length ? sprites[i] : null);
+                });
+            });
+        }
+
+        private void RenderParty()
+        {
+            var data = VM.PartyData.ToArray();
+            var sav = VM.SAV;
+            bool flag = AppSettings.FlagIllegal;
+            _ = Task.Run(() =>
+            {
+                var sprites = data.Select(pk => SafeSprite(pk, sav, -1, -1, flag)).ToArray();
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    for (int i = 0; i < PartySlots.Length; i++)
+                        ApplySlot(PartySlots[i], i < data.Length ? data[i] : null, i < sprites.Length ? sprites[i] : null);
+                });
+            });
+        }
+
+        private void RenderPane()
+        {
+            var pk = VM.Pane;
+            PB_Pane.Source = pk == null || pk.Species == 0 ? null : ImageSourceUtil.ToSource(pk.Sprite(), 2);
+            ShowPaneOnCompanion();
+        }
+
+        private void ShowPaneOnCompanion()
+        {
+            var pk = VM.Pane;
+            if (pk == null || pk.Species == 0)
+                CompanionScreen.ShowText("Pokémon activo", "(vacío)");
+            else
+                CompanionScreen.ShowPokemon("Pokémon activo", pk.Sprite(), VM.ShowdownText);
+        }
+
+        private static SKBitmap SafeSprite(PKM pk, SaveFile sav, int box, int slot, bool flag)
+        {
+            try
+            {
+                if (pk == null || pk.Species == 0 || !pk.Valid)
+                    return null;
+                return pk.Sprite(sav, box, slot, flag);
             }
-
-            selected = await GetAdvancedOption(pk, index).ConfigureAwait(false);
-            if (selected < 0)
-                return;
-
-            switch (selected)
+            catch (Exception)
             {
-                case 0:
-                    VM.Pane = pk.Clone();
-                    EditPanePKM();
-                    return;
-                case 1:
-                    await DisplayLegality(pk).ConfigureAwait(false);
-                    return;
-                case 2:
-                    Device.BeginInvokeOnMainThread(async () => await Navigation.PushAsync(new QRView(pk)).ConfigureAwait(false));
-                    return;
-                case 3:
-                    await ExportToClipboard(pk).ConfigureAwait(false);
-                    return;
+                return null;
+            }
+        }
+
+        private static readonly Microsoft.Maui.Graphics.Color BadEgg = Microsoft.Maui.Graphics.Color.FromArgb("#66FF0000");
+        private static readonly Microsoft.Maui.Graphics.Color Empty = Microsoft.Maui.Graphics.Color.FromArgb("#11FFFFFF");
+
+        private static void ApplySlot(ImageButton img, PKM pk, SKBitmap sprite)
+        {
+            if (pk != null && pk.Species != 0 && !pk.Valid)
+                img.BackgroundColor = BadEgg;
+            else
+                img.BackgroundColor = Empty;
+            img.Source = ImageSourceUtil.ToSource(sprite, 2);
+        }
+
+        #endregion
+
+        #region Pestañas y mando
+
+        private void ShowTab(Tab tab)
+        {
+            _tab = tab;
+            bool hasBox = VM.SAV?.HasBox == true;
+            BoxNav.IsVisible = BoxArea.IsVisible = tab == Tab.Box && hasBox;
+            PartyArea.IsVisible = tab == Tab.Party;
+            CheatsArea.IsVisible = tab == Tab.Cheats;
+            TabBox.IsVisible = hasBox;
+
+            var on = (Style)Application.Current.Resources["TabOn"];
+            TabBox.Style = tab == Tab.Box ? on : null;
+            TabParty.Style = tab == Tab.Party ? on : null;
+            TabCheats.Style = tab == Tab.Cheats ? on : null;
+        }
+
+        private void OnTabBox(object sender, EventArgs e) => ShowTab(Tab.Box);
+        private void OnTabParty(object sender, EventArgs e) => ShowTab(Tab.Party);
+        private void OnTabCheats(object sender, EventArgs e) => ShowTab(Tab.Cheats);
+
+        private void OnPrevBox(object sender, EventArgs e) => VM.CurrentBox--;
+        private void OnNextBox(object sender, EventArgs e) => VM.CurrentBox++;
+
+        public bool OnGamepadButton(GamepadButton button)
+        {
+            switch (button)
+            {
+                case GamepadButton.L1 when _tab == Tab.Box:
+                    VM.CurrentBox--;
+                    return true;
+                case GamepadButton.R1 when _tab == Tab.Box:
+                    VM.CurrentBox++;
+                    return true;
+                case GamepadButton.Select:
+                {
+                    var next = _tab switch { Tab.Box => Tab.Party, Tab.Party => Tab.Cheats, _ => VM.SAV.HasBox ? Tab.Box : Tab.Party };
+                    ShowTab(next);
+                    (next == Tab.Box ? BoxSlots[0] : next == Tab.Party ? PartySlots[0] : (VisualElement)TabCheats).Focus();
+                    return true;
+                }
+                case GamepadButton.Start:
+                    OnSaveMenu(this, EventArgs.Empty);
+                    return true;
+                case GamepadButton.X when _focusedSlot >= 0:
+                    PopToPane(_focusedSlot, _focusedParty);
+                    return true;
+                case GamepadButton.Y when _focusedSlot >= 0:
+                    SetFromPane(_focusedSlot, _focusedParty);
+                    return true;
                 default:
-                    await UserDialogs.Instance.AlertAsync("Not implemented!").ConfigureAwait(false);
+                    return false;
+            }
+        }
+
+        #endregion
+
+        #region Acciones de hueco
+
+        private PKM GetSlotData(int index, bool party)
+        {
+            var arr = party ? (IList<PKM>)VM.PartyData : VM.BoxData;
+            return (uint)index < arr.Count ? arr[index] : null;
+        }
+
+        private void SetSlotData(int index, bool party, PKM pk)
+        {
+            if (party)
+            {
+                VM.PartyData[index] = pk;
+                ApplySlot(PartySlots[index], pk, SafeSprite(pk, VM.SAV, -1, -1, AppSettings.FlagIllegal));
+            }
+            else
+            {
+                VM.BoxData[index] = pk;
+                ApplySlot(BoxSlots[index], pk, SafeSprite(pk, VM.SAV, VM.CurrentBox, index, AppSettings.FlagIllegal));
+            }
+            VM.Dirty = true;
+        }
+
+        private void PopToPane(int index, bool party)
+        {
+            var pk = GetSlotData(index, party);
+            if (pk == null || pk.Species == 0)
+                return;
+            VM.Pane = pk.Clone();
+        }
+
+        private void SetFromPane(int index, bool party)
+        {
+            if (VM.Pane == null || VM.Pane.Species == 0)
+                return;
+            var pk = VM.Pane.Clone();
+            pk.RefreshChecksum();
+            SetSlotData(index, party, pk);
+        }
+
+        private async Task OnSlotClicked(int index, bool party)
+        {
+            if (_busy)
+                return;
+            var pk = GetSlotData(index, party);
+            if (pk == null)
+                return;
+
+            _busy = true;
+            try
+            {
+                bool empty = pk.Species == 0;
+                var title = empty ? $"Hueco {index + 1} (vacío)" : $"{pk.Nickname} [Hueco {index + 1}]";
+                var options = empty
+                    ? new[] { "Colocar Pokémon activo aquí" }
+                    : new[] { "Editar", "Copiar al panel activo", "Colocar Pokémon activo aquí", "Ver legalidad", "Legalizar", "Código QR", "Copiar al portapapeles", "Borrar" };
+                var choice = await Dialogs.Choose(title, options);
+                if (choice < 0)
                     return;
+
+                switch (options[choice])
+                {
+                    case "Editar":
+                        await EditSlot(index, party);
+                        break;
+                    case "Copiar al panel activo":
+                        PopToPane(index, party);
+                        break;
+                    case "Colocar Pokémon activo aquí":
+                        SetFromPane(index, party);
+                        break;
+                    case "Ver legalidad":
+                        await DisplayLegality(pk);
+                        break;
+                    case "Legalizar":
+                    {
+                        var legal = await Legalize(pk);
+                        if (legal != null)
+                            SetSlotData(index, party, legal);
+                        break;
+                    }
+                    case "Código QR":
+                        await Navigation.PushAsync(new QRView(pk));
+                        break;
+                    case "Copiar al portapapeles":
+                        await ExportToClipboard(pk);
+                        break;
+                    case "Borrar":
+                        if (await Dialogs.Confirm("Borrar", $"¿Borrar {pk.Nickname} del hueco {index + 1}?"))
+                            SetSlotData(index, party, VM.SAV.BlankPKM);
+                        break;
+                }
+            }
+            finally
+            {
+                _busy = false;
             }
         }
 
-        private void EditPanePKM()
+        /// <summary> Edita una copia del hueco y la escribe de vuelta al salir del editor. </summary>
+        private async Task EditSlot(int index, bool party)
         {
-            var vm = new PKMViewModel(VM);
-            var ed = new PKMEditor {BindingContext = vm};
-            Device.BeginInvokeOnMainThread(async () => await Navigation.PushAsync(page: ed, true).ConfigureAwait(false));
-        }
-
-        private static async Task<int> GetSimpleOption(PKM pk, int index)
-        {
-            const string o1 = "Pop";
-            const string o2 = "Set";
-            const string o3 = "Delete";
-            const string o4 = "Advanced";
-            var options = new[] {o1, o2, o3, o4};
-
-            var title = index < 0 ? "Select action..." : $"{pk.Nickname} ({pk.Species}) [Slot {index + 1}]";
-            var result = await UserDialogs.Instance.ActionSheetAsync(title, "Cancel", null, null, options)
-                .ConfigureAwait(false);
-            return Array.IndexOf(options, result);
-        }
-
-        private static async Task<int> GetAdvancedOption(PKM pk, int index)
-        {
-            const string o1 = "Edit";
-            const string o2 = "Legality";
-            const string o3 = "View QR";
-            const string o4 = "Share";
-            var options = new[] {o1, o2, o3, o4};
-
-            var title = index < 0 ? "Select action..." : $"{pk.Nickname} ({pk.Species}) [Slot {index + 1}]";
-            var result = await UserDialogs.Instance.ActionSheetAsync(title, "Cancel", null, null, options)
-                .ConfigureAwait(false);
-            return Array.IndexOf(options, result);
-        }
-
-        private static async Task DisplayLegality(PKM pk)
-        {
-            var la = new LegalityAnalysis(pk);
-            await UserDialogs.Instance.AlertAsync($"Legality Report for {pk.Nickname}:" + Environment.NewLine + la.Report()).ConfigureAwait(false);
-        }
-
-        // ReSharper disable ImpureMethodCallOnReadonlyValueField
-        private static readonly Color EmptySlot = Color.Aquamarine.MultiplyAlpha(0.3);
-        private static readonly Color BadEggSlot = Color.Red.MultiplyAlpha(0.3);
-        private static readonly Color OKSlot = Color.Transparent;
-
-        private void LoadPKM(PKM pkm, Image img)
-        {
-            if (pkm.Species == 0)
-            {
-                img.BackgroundColor = EmptySlot;
-                Device.BeginInvokeOnMainThread(() => img.Source = null);
+            var pk = GetSlotData(index, party)?.Clone();
+            if (pk == null)
                 return;
-            }
-
-            if (!pkm.Valid)
+            var editor = new PKMEditor(new PKMViewModel(pk, VM.SAV));
+            editor.Closed += (_, vm) =>
             {
-                img.BackgroundColor = BadEggSlot;
-                Device.BeginInvokeOnMainThread(() => img.Source = null);
-                return;
-            }
-
-            img.BackgroundColor = OKSlot;
-
-            var sprite = (SKBitmapImageSource)pkm.Sprite(VM.SAV, -1, -1, true);
-            Device.BeginInvokeOnMainThread(() => img.Source = sprite);
+                if (vm.Modified)
+                    SetSlotData(index, party, vm.Data);
+            };
+            await Navigation.PushAsync(editor, true);
         }
 
-        private async void ExportSAV(object sender, EventArgs e)
+        #endregion
+
+        #region Panel activo
+
+        private async void B_EditPanePKM_Click(object sender, EventArgs e)
         {
-            VM.FinalizeExport();
-            var sav = VM.SAV;
-            await Logic.FileUtil.ExportSAV(sav).ConfigureAwait(false);
+            var editor = new PKMEditor(new PKMViewModel(VM.Pane, VM.SAV));
+            editor.Closed += (_, _) => VM.UpdatePaneSprite();
+            await Navigation.PushAsync(editor, true);
         }
 
-        private Image GetBoxImage(int index) => index == -1 ? PB_00 : BoxSprites[index];
-        private Image GetPartyImage(int index) => index == -1 ? PB_00 : BoxSprites[index];
-
-        // doesn't work
-        protected override bool OnBackButtonPressed()
+        private async void B_Legalize_Click(object sender, EventArgs e)
         {
-            var mdl = VM;
-            if (mdl.SAV.State.Edited)
-            {
-                bool exit = true;
-                var config = new ConfirmConfig
-                {
-                    Title = "Unsaved changes. Exit?",
-                    OkText = "Continue",
-                    CancelText = "Cancel",
-                    OnAction = x => exit = x
-                };
-                using (UserDialogs.Instance.Confirm(config))
-                {
-                    if (!exit)
-                        return true;
-                }
-            }
-            base.OnBackButtonPressed();
-            return false;
+            var legal = await Legalize(VM.Pane);
+            if (legal != null)
+                VM.Pane = legal;
         }
 
-        private static async Task ExportToClipboard(PKM pk)
+        private async void B_Legality_Click(object sender, EventArgs e) => await DisplayLegality(VM.Pane);
+
+        private async void B_ImportQR_Click(object sender, EventArgs e)
         {
-            try
-            {
-                await Clipboard.SetTextAsync(Convert.ToBase64String(pk.DecryptedPartyData)).ConfigureAwait(false);
-                await UserDialogs.Instance
-                    .AlertAsync("Set the PKM data to the device clipboard, paste into a text box to share!")
-                    .ConfigureAwait(false);
-            }
-            catch
-            {
-                await UserDialogs.Instance
-                    .AlertAsync("Failed to set data to Clipboard.")
-                    .ConfigureAwait(false);
-            }
+            var pkm = await QRUtil.ImportFromImage(VM.SAV);
+            if (pkm != null)
+                VM.Pane = pkm;
         }
 
-        private async Task<PKM> ImportFromClipboard()
+        private async void B_ImportPKM_Click(object sender, EventArgs e)
         {
-            var txt = await DataUtil.GetClipboardText().ConfigureAwait(false);
-            if (txt == null)
-                return null;
-
-            try
-            {
-                var data = Convert.FromBase64String(txt);
-                var pkm = PKMConverter.GetPKMfromBytes(data, VM.SAV.Generation);
-                if (pkm == null)
-                {
-                    await UserDialogs.Instance
-                        .AlertAsync("Invalid data in device Clipboard!")
-                        .ConfigureAwait(false);
-                    return null;
-                }
-
-                var converted = PKMConverter.ConvertToType(pkm, VM.SAV.PKMType, out var c);
-                if (converted == null)
-                {
-                    await UserDialogs.Instance
-                        .AlertAsync(c)
-                        .ConfigureAwait(false);
-                    return null;
-                }
-
-                return converted;
-            }
-            catch
-            {
-                await UserDialogs.Instance
-                    .AlertAsync("Invalid data in device Clipboard!")
-                    .ConfigureAwait(false);
-                return null;
-            }
+            var pkm = await ImportFromClipboard();
+            if (pkm != null)
+                VM.Pane = pkm;
         }
 
-        private async Task<PKM> ShowdownImportFromClipboard(PKM template)
+        private async void B_ImportShowdownPKM_Click(object sender, EventArgs e)
         {
-            var txt = await DataUtil.GetClipboardText().ConfigureAwait(false);
-            if (txt == null)
-                return null;
-
-            var set = new ShowdownSet(txt);
-
-            if (set.Species < 0)
-            {
-                await UserDialogs.Instance
-                    .AlertAsync("No valid Showdown Set data was found. Please try again.")
-                    .ConfigureAwait(false);
-                return null;
-            }
-
-            var pkm = template.Clone();
-            if (set.Nickname?.Length > pkm.NickLength)
-                set.Nickname = set.Nickname.Substring(0, pkm.NickLength);
-
-            pkm.ApplySetDetails(set);
-            return pkm;
+            var pkm = await ShowdownImportFromClipboard(VM.Pane);
+            if (pkm != null)
+                VM.Pane = pkm;
         }
 
-        private void B_Money_Max_Click(object sender, EventArgs e)
+        private async void B_ExportPKM_Click(object sender, EventArgs e) => await ExportToClipboard(VM.Pane);
+
+        private async void B_ExportQR_Click(object sender, EventArgs e) => await Navigation.PushAsync(new QRView(VM.Pane));
+
+        private async void B_ExportShowdownPKM_Click(object sender, EventArgs e)
+            => await DataUtil.SetClipboardText(ShowdownParsing.GetShowdownText(VM.Pane), "Set Showdown copiado al portapapeles.");
+
+        #endregion
+
+        #region Trucos
+
+        private async void B_Money_Max_Click(object sender, EventArgs e)
         {
             var sav = VM.SAV;
-
             int max = sav.MaxMoney;
-            if (max < 0)
+            if (max <= 0)
                 return;
             var current = sav.Money;
             sav.Money = (uint)max;
-
-            UserDialogs.Instance.Alert($"Old Money: {current:C0}{Environment.NewLine}New Money: {max:C0}", "Updated!");
+            VM.Dirty = true;
+            await Dialogs.Alert($"Dinero anterior: {current:N0}\nDinero nuevo: {max:N0}", "Actualizado");
         }
 
-        private void B_Inventory_All_Click(object sender, EventArgs e)
+        private async void B_Inventory_All_Click(object sender, EventArgs e)
         {
             var sav = VM.SAV;
-
             var items = sav.Inventory;
             if (items.Count == 0)
             {
-                UserDialogs.Instance.Alert("Save file does not have an editable Inventory!");
+                await Dialogs.Alert("Esta partida no tiene un inventario editable.");
                 return;
             }
 
             var types = new[]
             {
-                InventoryType.Items,
-                InventoryType.Balls,
-                InventoryType.BattleItems,
-
-                InventoryType.Berries,
-                InventoryType.Candy,
-                InventoryType.MailItems,
-                //InventoryType.TMHMs,
+                InventoryType.Items, InventoryType.Balls, InventoryType.BattleItems,
+                InventoryType.Berries, InventoryType.Candy, InventoryType.MailItems,
             };
             foreach (var p in items.Where(z => types.Contains(z.Type)))
                 p.GiveAllItems(sav);
 
             sav.Inventory = items;
-            UserDialogs.Instance.Alert("All items have been given (where appropriate)!", "Updated!");
+            VM.Dirty = true;
+            await Dialogs.Alert("Se han dado todos los objetos (donde corresponde).", "Actualizado");
         }
 
-        private async void B_ScanPKM_Click(object sender, EventArgs e)
+        private async void B_HealParty_Click(object sender, EventArgs e)
         {
-            var pkm = await QRPageUtil.ScanQRPKM(VM.SAV, Navigation).ConfigureAwait(false);
-            if (pkm == null)
-                return;
-
-            VM.Pane = pkm;
-            VM.UpdatePaneSprite();
-        }
-
-        private async void B_ImportPKM_Click(object sender, EventArgs e)
-        {
-            var pkm = await ImportFromClipboard().ConfigureAwait(false);
-            if (pkm == null)
-                return;
-            VM.Pane = pkm;
-            VM.UpdatePaneSprite();
-        }
-
-        private async void B_ExportPKM_Click(object sender, EventArgs e) => await ExportToClipboard(VM.Pane).ConfigureAwait(false);
-
-        private void B_EditPanePKM_Click(object sender, EventArgs e) => EditPanePKM();
-
-        private async void B_Legalize_Click(object sender, EventArgs e)
-        {
-            var pkm = Legalize(VM.Pane.Clone());
-            if (pkm == null)
+            foreach (var pk in VM.PartyData.Where(z => z.Species != 0))
             {
-                await UserDialogs.Instance.AlertAsync("Unable to legalize.").ConfigureAwait(false);
-                return;
+                pk.Heal();
+                pk.RefreshChecksum();
             }
-            VM.Pane = pkm;
-            VM.UpdatePaneSprite();
+            VM.Dirty = true;
+            await Dialogs.Alert("Equipo curado (PS, PP y estado).", "Actualizado");
         }
 
-        private async void B_ExportQR_Click(object sender, EventArgs e)
-        {
-            await Navigation.PushAsync(new QRView(VM.Pane)).ConfigureAwait(false);
-        }
+        #endregion
 
-        private async void B_ImportShowdownPKM_Click(object sender, EventArgs e)
+        #region Guardado y salida
+
+        private async void OnSaveMenu(object sender, EventArgs e)
         {
-            var pkm = await ShowdownImportFromClipboard(VM.Pane).ConfigureAwait(false);
-            if (pkm == null)
+            if (_busy)
                 return;
-            VM.Pane = pkm;
-            VM.UpdatePaneSprite();
-        }
-
-        private async void B_ExportShowdownPKM_Click(object sender, EventArgs e)
-        {
+            _busy = true;
             try
             {
-                await Clipboard.SetTextAsync(ShowdownParsing.GetShowdownText(VM.Pane)).ConfigureAwait(false);
-                await UserDialogs.Instance
-                    .AlertAsync("Set the exported Showdown Set to the device clipboard!")
-                    .ConfigureAwait(false);
+                bool inPlace = SaveIO.CanSaveInPlace(VM.SAV);
+                var options = inPlace
+                    ? new[] { "Guardar (sobrescribir original + copia de seguridad)", "Exportar copia a /PKHeX/exports" }
+                    : new[] { "Exportar copia a /PKHeX/exports" };
+                var choice = await Dialogs.Choose("Guardar partida", options);
+                if (choice < 0)
+                    return;
+
+                VM.FinalizeExport();
+                bool ok = inPlace && choice == 0
+                    ? await SaveIO.SaveInPlace(VM.SAV)
+                    : await SaveIO.ExportCopy(VM.SAV);
+                if (ok)
+                    VM.Dirty = false;
             }
-            catch
+            finally
             {
-                await UserDialogs.Instance
-                    .AlertAsync("Failed to set Showdown Set to Clipboard.")
-                    .ConfigureAwait(false);
+                _busy = false;
             }
         }
 
-        private static PKM Legalize(PKM pk)
+        protected override bool OnBackButtonPressed()
         {
-            try
+            if (!VM.Dirty)
+                return base.OnBackButtonPressed();
+
+            Dispatcher.Dispatch(async () =>
             {
-                var current = new LegalityAnalysis(pk);
-                if (current.Valid)
+                var choice = await Dialogs.Choose("Hay cambios sin guardar", "Guardar ahora", "Salir sin guardar");
+                if (choice == 0)
+                {
+                    OnSaveMenu(this, EventArgs.Empty);
+                    return;
+                }
+                if (choice == 1)
+                {
+                    VM.Dirty = false;
+                    await Navigation.PopAsync();
+                }
+            });
+            return true;
+        }
+
+        #endregion
+
+        #region Utilidades
+
+        private static async Task DisplayLegality(PKM pk)
+        {
+            if (pk == null || pk.Species == 0)
+                return;
+            var report = await Task.Run(() => new LegalityAnalysis(pk).Report());
+            CompanionScreen.ShowPokemon($"Legalidad: {pk.Nickname}", pk.Sprite(), report);
+            await Dialogs.Alert(report, $"Legalidad de {pk.Nickname}");
+        }
+
+        private static async Task<PKM> Legalize(PKM pk)
+        {
+            if (pk == null || pk.Species == 0)
+                return null;
+            string message = null;
+            var result = await Task.Run(() =>
+            {
+                try
+                {
+                    if (new LegalityAnalysis(pk).Valid)
+                    {
+                        message = "Ya es legal.";
+                        return null;
+                    }
+                    var legal = pk.Clone().Legalize();
+                    legal.RefreshChecksum();
+                    if (new LegalityAnalysis(legal).Valid)
+                        return legal;
+                    message = "No se pudo legalizar.";
                     return null;
+                }
+                catch (Exception ex)
+                {
+                    message = $"No se pudo legalizar: {ex.Message}";
+                    return (PKM)null;
+                }
+            });
+            if (message != null)
+                await Dialogs.Alert(message);
+            return result;
+        }
 
-                var legal = pk.Legalize();
-                legal.RefreshChecksum();
-                var la = new LegalityAnalysis(legal);
-                return la.Valid ? legal : null;
-            }
-            catch
+        private static Task ExportToClipboard(PKM pk)
+            => DataUtil.SetClipboardText(Convert.ToBase64String(pk.DecryptedPartyData), "Datos del PKM copiados al portapapeles (base64).");
+
+        private async Task<PKM> ImportFromClipboard()
+        {
+            var txt = await DataUtil.GetClipboardText();
+            if (txt == null)
+                return null;
+            try
             {
+                var data = Convert.FromBase64String(txt.Trim());
+                var pkm = PKMConverter.GetPKMfromBytes(data, VM.SAV.Generation);
+                if (pkm == null)
+                {
+                    await Dialogs.Alert("El portapapeles no contiene un PKM válido.");
+                    return null;
+                }
+                var converted = PKMConverter.ConvertToType(pkm, VM.SAV.PKMType, out var c);
+                if (converted == null)
+                {
+                    await Dialogs.Alert(c);
+                    return null;
+                }
+                return converted;
+            }
+            catch (FormatException)
+            {
+                await Dialogs.Alert("El portapapeles no contiene un PKM válido (base64).");
                 return null;
             }
         }
+
+        private static async Task<PKM> ShowdownImportFromClipboard(PKM template)
+        {
+            var txt = await DataUtil.GetClipboardText();
+            if (txt == null)
+                return null;
+
+            var set = new ShowdownSet(txt);
+            if (set.Species <= 0)
+            {
+                await Dialogs.Alert("No se encontró un set de Showdown válido en el portapapeles.");
+                return null;
+            }
+
+            var pkm = template.Clone();
+            if (set.Nickname?.Length > pkm.NickLength)
+                set.Nickname = set.Nickname[..pkm.NickLength];
+            pkm.ApplySetDetails(set);
+            pkm.RefreshChecksum();
+            return pkm;
+        }
+
+        #endregion
     }
 }

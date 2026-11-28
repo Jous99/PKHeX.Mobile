@@ -1,463 +1,193 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:xForms="clr-namespace:Syncfusion.SfNumericTextBox.XForms;assembly=Syncfusion.SfNumericTextBox.XForms"
-             xmlns:comboBox="clr-namespace:Syncfusion.XForms.ComboBox;assembly=Syncfusion.SfComboBox.XForms"
-             xmlns:tabView="clr-namespace:Syncfusion.XForms.TabView;assembly=Syncfusion.SfTabView.XForms"
-             xmlns:generic="clr-namespace:System.Collections.Generic;assembly=netstandard" xmlns:viewmodels="clr-namespace:PKHeX.ViewModels" x:DataType="viewmodels:PKMViewModel"
-             mc:Ignorable="d"
+             xmlns:vm="clr-namespace:PKHeX.ViewModels"
+             xmlns:controls="clr-namespace:PKHeX.Mobile.Controls"
              x:Class="PKHeX.Mobile.Views.PKMEditor"
+             x:DataType="vm:PKMViewModel"
              Title="{Binding Title}">
-    
-    <ContentPage.Resources>
-        <ResourceDictionary>
-            <Style x:Key="UintEntry" TargetType="xForms:SfNumericTextBox">
-                <Setter Property="Minimum" Value="0"/>
-                <Setter Property="Watermark" Value="0"/>
-                <Setter Property="WatermarkColor" Value="LightGray"/>
-                <Setter Property="EnableGroupSeparator" Value="False"/>
-                <Setter Property="MaximumNumberDecimalDigits" Value="0"/>
-                <Setter Property="ParserMode" Value="Decimal"/>
-            </Style>
-          <Style x:Key="UintEntryEV" TargetType="xForms:SfNumericTextBox" 
-                 BasedOn="{StaticResource UintEntry}">
-            <Setter Property="Maximum" Value="{Binding Data.MaxEV, FallbackValue=65535}"/>
-          </Style>
-          <Style x:Key="UintEntry100" TargetType="xForms:SfNumericTextBox" 
-                 BasedOn="{StaticResource UintEntry}">
-            <Setter Property="Maximum" Value="100"/>
-          </Style>
-          <Style x:Key="UintEntry65535" TargetType="xForms:SfNumericTextBox" 
-                 BasedOn="{StaticResource UintEntry}">
-            <Setter Property="Maximum" Value="65535"/>
-          </Style>
-          <Style x:Key="UintEntry255" TargetType="xForms:SfNumericTextBox" 
-                 BasedOn="{StaticResource UintEntry}">
-            <Setter Property="Maximum" Value="255"/>
-          </Style>
-          <Style x:Key="UintEntryIV" TargetType="xForms:SfNumericTextBox"
-                 BasedOn="{StaticResource UintEntry}">
-              <Setter Property="Maximum" Value="{Binding Data.MaxIV, FallbackValue=31}"/>
-          </Style>
-          <Style x:Key="CBStyle" TargetType="comboBox:SfComboBox">
-            <Setter Property="IsEditableMode" Value="True"/>
-            <Setter Property="AllowFiltering" Value="False"/>
-            <Setter Property="TextHighlightMode" Value="FirstOccurrence"/>
-            <Setter Property="HighlightedTextColor" Value="Red"/>
-            <Setter Property="HighlightedTextFontAttributes" Value="Bold"/>
-            <Setter Property="SuggestionMode" Value="Contains"/>
-            <Setter Property="DisplayMemberPath" Value="Text"/>
-            <Setter Property="SelectedValuePath" Value="Value"/>
-            <Setter Property="MaximumDropDownHeight" Value="322"/>
-            <Setter Property="ShowSuggestionsOnFocus" Value="True"/>
-            <Setter Property="ClearButtonColor" Value="Red"/>
-          </Style>
-          <Style x:Key="DropDown" TargetType="comboBox:SfComboBox">
-            <Setter Property="IsEditableMode" Value="False"/>
-            <Setter Property="ClearButtonColor" Value="Red"/>
-          </Style>
-        </ResourceDictionary>
-    </ContentPage.Resources>
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="QR" Priority="0" Clicked ="ExportPKM"/>
+        <ToolbarItem Text="QR" Clicked="OnQR" />
+        <ToolbarItem Text="Hecho" Clicked="OnDone" />
     </ContentPage.ToolbarItems>
 
-    <StackLayout Padding="10">
-        <tabView:SfTabView x:Name="Tabs" VisibleHeaderCount="5" EnableSwiping="False">
-            <tabView:SfTabItem Title="Main">
-                <tabView:SfTabItem.Content>
-                    <ScrollView Padding="16">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+    <ContentPage.Resources>
+        <Style TargetType="controls:ComboPicker">
+            <Setter Property="MinimumWidthRequest" Value="200" />
+        </Style>
+    </ContentPage.Resources>
 
-                            <Label  Text="Species" Grid.Row="0" Grid.Column="0"
-                                    VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            <comboBox:SfComboBox x:Name="CB_Species" Watermark="Species"
-                                                 Grid.Row="0" Grid.Column="1"
-                                                 Style="{StaticResource CBStyle}"
-                                                 DataSource="{Binding Source.SpeciesList}"
-                                                 SelectedValue="{Binding Species}"
-                                                 SelectionChanged="CB_Species_OnSelectionChanged"/>
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6" Padding="12,4,12,8">
 
-                            <StackLayout Orientation="Horizontal"
-                                         Grid.Row="1" Grid.Column="0">
-                                <Switch x:Name="CHK_IsNicknamed" IsToggled="{Binding IsNicknamed}" />
-                                <Label  Text="Nickname"
-                                        VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            </StackLayout>
-                            <Entry  x:Name="TB_Nickname" WidthRequest="180"
-                                    Grid.Row="1" Grid.Column="1"
-                                    Text="{Binding Nickname}" MaxLength="{Binding Data.NickLength}"/>
+        <!-- Cabecera -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+            <Image Source="{Binding SpriteSource}" WidthRequest="68" HeightRequest="56" Aspect="AspectFit" />
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                <Label Text="{Binding PKMTitle}" FontSize="20" FontAttributes="Bold" />
+                <Label x:Name="L_Legal" Text="{Binding LegalText}" FontSize="14" />
+            </VerticalStackLayout>
+            <Button Grid.Column="2" Text="Legalizar [Y]" Clicked="OnLegalize" VerticalOptions="Center" />
+            <Button Grid.Column="3" Text="Informe [X]" Clicked="OnReport" VerticalOptions="Center" />
+        </Grid>
 
-                            <Label Text="Level" x:Name="L_Level"
-                                   Grid.Row="2" Grid.Column="0"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            <xForms:SfNumericTextBox Style="{StaticResource UintEntry100}"
-                                   Grid.Row="2" Grid.Column="1"
-                                   Value="{Binding CurrentLevel, FallbackValue=100}" x:Name="S_Level" Minimum="1" Completed="HandleLevel"/>
+        <!-- Pestañas (L1 / R1) -->
+        <HorizontalStackLayout Grid.Row="1" Spacing="6" x:Name="TabBar">
+            <Button x:Name="T0" Text="Principal" Clicked="OnTab" />
+            <Button x:Name="T1" Text="Encuentro" Clicked="OnTab" />
+            <Button x:Name="T2" Text="Movimientos" Clicked="OnTab" />
+            <Button x:Name="T3" Text="Estadísticas" Clicked="OnTab" />
+            <Button x:Name="T4" Text="Entrenador" Clicked="OnTab" />
+        </HorizontalStackLayout>
 
-                            <Label Text="Friendship" x:Name="L_Friendship"
-                                   Grid.Row="3" Grid.Column="0"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            <xForms:SfNumericTextBox Style="{StaticResource UintEntry255}"
-                                   Grid.Row="3" Grid.Column="1"
-                                   Value="{Binding Data.CurrentFriendship}" x:Name="TB_Friendship" Completed="HandleFriendship" />
+        <ScrollView Grid.Row="2" x:Name="Scroller">
+            <Grid>
+                <!-- ===== Principal ===== -->
+                <Grid x:Name="P0" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                    <Label Grid.Row="0" Grid.Column="0" Text="Especie" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="0" Grid.Column="1" Title="Especie"
+                                          ItemsSource="{Binding Source.SpeciesList}" SelectedValue="{Binding Species}" />
 
-                            <Label Text="Held Item" x:Name="L_HeldItem"
-                                   Grid.Row="4" Grid.Column="0"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            <comboBox:SfComboBox x:Name="CB_HeldItem" Watermark="Held Item"
-                                   Grid.Row="4" Grid.Column="1"
-                                   Style="{StaticResource CBStyle}"
-                                   IsVisible="{Binding FeatureFlags.HeldItem}"
-                                   DataSource="{Binding Source.ItemList}"
-                                   SelectedValue="{Binding Item}"
-                                   SelectionChanged="CB_HeldItem_OnSelectionChanged"/>
+                    <HorizontalStackLayout Grid.Row="0" Grid.Column="2" Spacing="4" HorizontalOptions="End">
+                        <Switch IsToggled="{Binding IsNicknamed}" VerticalOptions="Center" />
+                        <Label Text="Mote" Style="{StaticResource Field}" />
+                    </HorizontalStackLayout>
+                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding Nickname}" MaxLength="{Binding Data.NickLength}" />
 
-                            <Label Text="Nature" x:Name="L_Nature" IsVisible="{Binding FeatureFlags.Nature}"
-                                   Grid.Row="5" Grid.Column="0"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            <comboBox:SfComboBox x:Name="CB_Nature" Watermark="Nature"
-                                   Grid.Row="5" Grid.Column="1"
-                                   Style="{StaticResource CBStyle}"
-                                   IsVisible="{Binding FeatureFlags.Nature}"
-                                   DataSource="{Binding Source.NatureList}"
-                                   SelectedValue="{Binding Nature}"
-                                   SelectionChanged="CB_Nature_OnSelectionChanged"/>
+                    <Label Grid.Row="1" Grid.Column="0" Text="Nivel" Style="{StaticResource Field}" />
+                    <controls:NumberField Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="100" Value="{Binding CurrentLevel}" />
 
-                            <Label Text="Form" x:Name="L_AltForm" IsVisible="{Binding FeatureFlags.Form}"
-                                   Grid.Row="6" Grid.Column="0"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            <comboBox:SfComboBox x:Name="CB_AltForm" Watermark="(Base Form)"
-                                   Grid.Row="6" Grid.Column="1"
-                                   Style="{StaticResource DropDown}"
-                                   IsVisible="{Binding FeatureFlags.Form}"
-                                   DataSource="{Binding Forms}"
-                                   SelectedValue="{Binding Form}"
-                                   SelectionChanged="CB_AltForm_OnSelectionChanged"/>
+                    <Label Grid.Row="1" Grid.Column="2" Text="Amistad" Style="{StaticResource Field}" />
+                    <controls:NumberField Grid.Row="1" Grid.Column="3" Minimum="0" Maximum="255" Step="10" Value="{Binding Friendship}" />
 
-                            <Label Text="Ability" x:Name="L_Ability" IsVisible="{Binding FeatureFlags.Ability}"
-                                   Grid.Row="7" Grid.Column="0"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
-                            <comboBox:SfComboBox x:Name="CB_Ability" Watermark="Ability"
-                                   Grid.Row="7" Grid.Column="1"
-                                   Style="{StaticResource CBStyle}"
-                                   IsVisible="{Binding FeatureFlags.Ability}"
-                                   DataSource="{Binding Abilities}"
-                                   SelectedIndex="{Binding AbilityIndex}"
-                                   SelectionChanged="CB_Ability_OnSelectionChanged"/>
-                        </Grid>
-                    </ScrollView>
-                </tabView:SfTabItem.Content>
-            </tabView:SfTabItem>
-            
-            <tabView:SfTabItem Title="Met">
-                <tabView:SfTabItem.Content>
-                    <ScrollView>
-                    <StackLayout Padding="16">
-                        <Label Text="Version"/>
-                        <comboBox:SfComboBox x:Name="CB_Version" Watermark="Version"
-                                             Style="{StaticResource CBStyle}"
-                                             IsVisible="{Binding FeatureFlags.Version}"
-                                             DataSource="{Binding Source.Versions}"
-                                             SelectedValue="{Binding Version}"
-                                             SelectionChanged="CB_Version_OnSelectionChanged"/>
+                    <Label Grid.Row="2" Grid.Column="0" Text="Objeto" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.HeldItem}" />
+                    <controls:ComboPicker Grid.Row="2" Grid.Column="1" Title="Objeto" IsVisible="{Binding FeatureFlags.HeldItem}"
+                                          ItemsSource="{Binding Source.ItemList}" SelectedValue="{Binding Item}" />
 
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="20" />
-                                <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                    <Label Grid.Row="2" Grid.Column="2" Text="Naturaleza" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Nature}" />
+                    <controls:ComboPicker Grid.Row="2" Grid.Column="3" Title="Naturaleza" IsVisible="{Binding FeatureFlags.Nature}"
+                                          ItemsSource="{Binding Source.NatureList}" SelectedValue="{Binding Nature}" />
 
-                            <Image Grid.Row="0" Grid.Column="0"
-                                   Source="{Binding BallSprite}" />
+                    <Label Grid.Row="3" Grid.Column="0" Text="Forma" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Form}" />
+                    <controls:ComboPicker Grid.Row="3" Grid.Column="1" Title="Forma" IsVisible="{Binding FeatureFlags.Form}"
+                                          ItemsSource="{Binding Forms}" SelectedValue="{Binding Form}" />
 
-                            <Label Grid.Row="0" Grid.Column="1" Text="Ball"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End"/>
+                    <Label Grid.Row="3" Grid.Column="2" Text="Habilidad" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Ability}" />
+                    <controls:ComboPicker Grid.Row="3" Grid.Column="3" Title="Habilidad" IsVisible="{Binding FeatureFlags.Ability}"
+                                          ItemsSource="{Binding Abilities}" SelectedValue="{Binding AbilityIndex}" />
 
-                            <comboBox:SfComboBox x:Name="CB_Ball" Watermark="Ball"
-                                                 Grid.Row="0" Grid.Column="2"
-                                                 Style="{StaticResource CBStyle}"
-                                                 IsVisible="{Binding FeatureFlags.Ball}"
-                                                 DataSource="{Binding Source.Balls}"
-                                                 SelectedValue="{Binding Ball}"
-                                                 SelectionChanged="CB_Ball_OnSelectionChanged"/>
-                        </Grid>
+                    <Label Grid.Row="4" Grid.Column="0" Text="Variocolor" Style="{StaticResource Field}" />
+                    <Switch Grid.Row="4" Grid.Column="1" IsToggled="{Binding IsShiny}" HorizontalOptions="Start" />
+                </Grid>
 
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                <!-- ===== Encuentro ===== -->
+                <Grid x:Name="P1" IsVisible="False" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                    <Label Grid.Row="0" Grid.Column="0" Text="Versión" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Version}" />
+                    <controls:ComboPicker Grid.Row="0" Grid.Column="1" Title="Versión" IsVisible="{Binding FeatureFlags.Version}"
+                                          ItemsSource="{Binding Source.Versions}" SelectedValue="{Binding Version}" />
 
-                            <Label  Text="Met Level" x:Name="L_MetLevel"
-                                    IsVisible="{Binding FeatureFlags.Met}"
-                                    VerticalTextAlignment="Center" HorizontalTextAlignment="End"
-                                    Grid.Row="0" Grid.Column="0"/>
-                            <xForms:SfNumericTextBox Style="{StaticResource UintEntry100}" Value="{Binding Data.Met_Level}"
-                                    Grid.Row="0" Grid.Column="1"/>
+                    <HorizontalStackLayout Grid.Row="0" Grid.Column="2" Spacing="4" HorizontalOptions="End" IsVisible="{Binding FeatureFlags.Ball}">
+                        <Image Source="{Binding BallSprite}" WidthRequest="28" HeightRequest="28" />
+                        <Label Text="Ball" Style="{StaticResource Field}" />
+                    </HorizontalStackLayout>
+                    <controls:ComboPicker Grid.Row="0" Grid.Column="3" Title="Ball" IsVisible="{Binding FeatureFlags.Ball}"
+                                          ItemsSource="{Binding Source.Balls}" SelectedValue="{Binding Ball}" />
 
-                            <Label  Text="Met Location" x:Name="L_MetLocation"
-                                    IsVisible="{Binding FeatureFlags.Met}"
-                                    VerticalTextAlignment="Center" HorizontalTextAlignment="End"
-                                    Grid.Row="1" Grid.Column="0"/>
-                            <comboBox:SfComboBox x:Name="CB_Met_Location" Watermark="Met Location"
-                                    IsVisible="{Binding FeatureFlags.Met}"
-                                             Grid.Row="1"
-                                             Grid.Column="1"
-                                             Style="{StaticResource CBStyle}"
-                                             DataSource="{Binding MetLocations}"
-                                             SelectedValue="{Binding MetLocation}"
-                                             SelectionChanged="CB_MetLocation_OnSelectionChanged"/>
+                    <Label Grid.Row="1" Grid.Column="0" Text="Nivel encuentro" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Met}" />
+                    <controls:NumberField Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MetLevel}" IsVisible="{Binding FeatureFlags.Met}" />
 
-                            <Label Text="Met Date"
-                                    IsVisible="{Binding FeatureFlags.Dates}"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End"
-                                   Grid.Row="2" Grid.Column="0"/>
-                            <DatePicker MinimumDate="01/01/2000"
-                                        MaximumDate="12/31/2099"
-                                        Date="{Binding MetDate}"
-                                        IsVisible="{Binding FeatureFlags.Dates}"
-                                   Grid.Row="2" Grid.Column="1"/>
-                        </Grid>
+                    <Label Grid.Row="1" Grid.Column="2" Text="Lugar" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Met}" />
+                    <controls:ComboPicker Grid.Row="1" Grid.Column="3" Title="Lugar de encuentro" IsVisible="{Binding FeatureFlags.Met}"
+                                          ItemsSource="{Binding MetLocations}" SelectedValue="{Binding MetLocation}" />
 
-                        <Grid IsVisible="{Binding FeatureFlags.EggMet}">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                    <Label Grid.Row="2" Grid.Column="0" Text="Fecha" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Dates}" />
+                    <DatePicker Grid.Row="2" Grid.Column="1" Date="{Binding MetDate}" IsVisible="{Binding FeatureFlags.Dates}"
+                                MinimumDate="2000-01-01" MaximumDate="2099-12-31" />
 
-                            <Label  Text="Egg Location" x:Name="L_EggLocation"
-                                    VerticalTextAlignment="Center" HorizontalTextAlignment="End"
-                                    Grid.Row="0" Grid.Column="0"/>
+                    <Label Grid.Row="3" Grid.Column="0" Text="Lugar huevo" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.EggMet}" />
+                    <controls:ComboPicker Grid.Row="3" Grid.Column="1" Title="Lugar del huevo" IsVisible="{Binding FeatureFlags.EggMet}"
+                                          ItemsSource="{Binding EggLocations}" SelectedValue="{Binding EggLocation}" />
 
-                            <comboBox:SfComboBox x:Name="CB_Egg_Location" Watermark="Egg Location"
-                                             Grid.Row="0"
-                                             Grid.Column="1"
-                                             Style="{StaticResource CBStyle}"
-                                             DataSource="{Binding EggLocations}"
-                                             SelectedValue="{Binding EggLocation}"
-                                             SelectionChanged="CB_EggLocation_OnSelectionChanged"/>
+                    <Label Grid.Row="3" Grid.Column="2" Text="Fecha huevo" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Dates}" />
+                    <DatePicker Grid.Row="3" Grid.Column="3" Date="{Binding EggMetDate}" IsVisible="{Binding FeatureFlags.Dates}"
+                                MinimumDate="2000-01-01" MaximumDate="2099-12-31" />
+                </Grid>
 
-                            <Label Text="Egg Met Date"
-                                   IsVisible="{Binding FeatureFlags.Dates}"
-                                   VerticalTextAlignment="Center" HorizontalTextAlignment="End"
-                                   Grid.Row="1" Grid.Column="0"/>
-                            <DatePicker MinimumDate="01/01/2000"
-                                        MaximumDate="12/31/2099"
-                                        Date="{Binding EggMetDate}"
-                                        IsVisible="{Binding FeatureFlags.Dates}"
-                                   Grid.Row="1" Grid.Column="1"/>
-                        </Grid>
-                    </StackLayout>
-                    </ScrollView>
-                </tabView:SfTabItem.Content>
-            </tabView:SfTabItem>
+                <!-- ===== Movimientos ===== -->
+                <Grid x:Name="P2" IsVisible="False" ColumnDefinitions="Auto,*,Auto,110" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                    <Label Grid.Row="0" Grid.Column="0" Text="1" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="0" Grid.Column="1" Title="Movimiento 1" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move1}" IsFlagged="{Binding Move1Illegal}" />
+                    <Label Grid.Row="0" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="0" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps1}" />
 
-            <tabView:SfTabItem Title="Moves">
-                <tabView:SfTabItem.Content>
-                    <ScrollView Padding="16">
-                        <Grid x:Name="G_Moves" HorizontalOptions="Center" Padding="0" Margin="0" RowSpacing="10" ColumnSpacing="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="80" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
+                    <Label Grid.Row="1" Grid.Column="0" Text="2" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="1" Grid.Column="1" Title="Movimiento 2" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move2}" IsFlagged="{Binding Move2Illegal}" />
+                    <Label Grid.Row="1" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="1" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps2}" />
 
-                            <Label Text="Move"    Grid.Row="0" Grid.Column="0" VerticalTextAlignment="Center" HorizontalTextAlignment="Start" x:Name="L_Move"/>
-                            <Label Text="PP Ups"  Grid.Row="0" Grid.Column="1" VerticalTextAlignment="Center" HorizontalTextAlignment="Start" x:Name="L_PP"/>
+                    <Label Grid.Row="2" Grid.Column="0" Text="3" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="2" Grid.Column="1" Title="Movimiento 3" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move3}" IsFlagged="{Binding Move3Illegal}" />
+                    <Label Grid.Row="2" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="2" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps3}" />
 
-                            <comboBox:SfComboBox x:Name="CB_Move1" Watermark="Move 1"
-                                             Grid.Row="1"
-                                             Grid.Column="0"
-                                             Style="{StaticResource CBStyle}"
-                                             DataSource="{Binding Source.MoveList}"
-                                             SelectedValue="{Binding Move1}"
-                                             SelectionChanged="CB_Move1_OnSelectionChanged"/>
-                            <comboBox:SfComboBox x:Name="CB_Move2" Watermark="Move 2"
-                                             Grid.Row="2"
-                                             Grid.Column="0"
-                                             Style="{StaticResource CBStyle}"
-                                             DataSource="{Binding Source.MoveList}"
-                                             SelectedValue="{Binding Move2}"
-                                             SelectionChanged="CB_Move2_OnSelectionChanged"/>
-                            <comboBox:SfComboBox x:Name="CB_Move3" Watermark="Move 3"
-                                             Grid.Row="3"
-                                             Grid.Column="0"
-                                             Style="{StaticResource CBStyle}"
-                                             DataSource="{Binding Source.MoveList}"
-                                             SelectedValue="{Binding Move3}"
-                                             SelectionChanged="CB_Move3_OnSelectionChanged"/>
-                            <comboBox:SfComboBox x:Name="CB_Move4" Watermark="Move 4"
-                                             Grid.Row="4"
-                                             Grid.Column="0"
-                                             Style="{StaticResource CBStyle}"
-                                             DataSource="{Binding Source.MoveList}"
-                                             SelectedValue="{Binding Move4}"
-                                             SelectionChanged="CB_Move4_OnSelectionChanged"/>
+                    <Label Grid.Row="3" Grid.Column="0" Text="4" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="3" Grid.Column="1" Title="Movimiento 4" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move4}" IsFlagged="{Binding Move4Illegal}" />
+                    <Label Grid.Row="3" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
+                    <controls:ComboPicker Grid.Row="3" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps4}" />
 
-                            <comboBox:SfComboBox Grid.Row="1" Grid.Column="1"
-                                                 x:Name="PP1" Style="{StaticResource DropDown}" 
-                                                 SelectedItem="{Binding Data.Move1_PPUps, FallbackValue=0}">
-                                <comboBox:SfComboBox.ComboBoxSource>
-                                    <generic:List x:TypeArguments="x:String">
-                                        <x:String>0</x:String>
-                                        <x:String>1</x:String>
-                                        <x:String>2</x:String>
-                                        <x:String>3</x:String>
-                                    </generic:List>
-                                </comboBox:SfComboBox.ComboBoxSource>
-                            </comboBox:SfComboBox>
-                            <comboBox:SfComboBox Grid.Row="2" Grid.Column="1"
-                                                 x:Name="PP2" Style="{StaticResource DropDown}" 
-                                                 SelectedItem="{Binding Data.Move2_PPUps, FallbackValue=0}">
-                                <comboBox:SfComboBox.ComboBoxSource>
-                                    <generic:List x:TypeArguments="x:String">
-                                        <x:String>0</x:String>
-                                        <x:String>1</x:String>
-                                        <x:String>2</x:String>
-                                        <x:String>3</x:String>
-                                    </generic:List>
-                                </comboBox:SfComboBox.ComboBoxSource>
-                            </comboBox:SfComboBox>
-                            <comboBox:SfComboBox Grid.Row="3" Grid.Column="1"
-                                                 x:Name="PP3" Style="{StaticResource DropDown}"
-                                                 SelectedItem="{Binding Data.Move3_PPUps, FallbackValue=0}">
-                                <comboBox:SfComboBox.ComboBoxSource>
-                                    <generic:List x:TypeArguments="x:String">
-                                        <x:String>0</x:String>
-                                        <x:String>1</x:String>
-                                        <x:String>2</x:String>
-                                        <x:String>3</x:String>
-                                    </generic:List>
-                                </comboBox:SfComboBox.ComboBoxSource>
-                            </comboBox:SfComboBox>
-                            <comboBox:SfComboBox Grid.Row="4" Grid.Column="1"
-                                                 x:Name="PP4" Style="{StaticResource DropDown}" 
-                                                 SelectedItem="{Binding Data.Move4_PPUps, FallbackValue=0}">
-                                <comboBox:SfComboBox.ComboBoxSource>
-                                    <generic:List x:TypeArguments="x:String">
-                                        <x:String>0</x:String>
-                                        <x:String>1</x:String>
-                                        <x:String>2</x:String>
-                                        <x:String>3</x:String>
-                                    </generic:List>
-                                </comboBox:SfComboBox.ComboBoxSource>
-                            </comboBox:SfComboBox>
+                    <HorizontalStackLayout Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Spacing="8">
+                        <Button Text="PP Ups al máximo" Clicked="OnMaxPP" />
+                        <Button Text="Quitar PP Ups" Clicked="OnClearPP" />
+                    </HorizontalStackLayout>
+                </Grid>
 
-                        </Grid>
-                    </ScrollView>
-                </tabView:SfTabItem.Content>
-            </tabView:SfTabItem>
+                <!-- ===== Estadísticas ===== -->
+                <Grid x:Name="P3" IsVisible="False" ColumnDefinitions="Auto,170,170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                    <Label Grid.Row="0" Grid.Column="1" Text="IVs" Style="{StaticResource Section}" HorizontalTextAlignment="Center" />
+                    <Label Grid.Row="0" Grid.Column="2" Text="EVs" Style="{StaticResource Section}" HorizontalTextAlignment="Center" />
 
-            <tabView:SfTabItem Title="Stats">
-                <tabView:SfTabItem.Content>
-                    <ScrollView Padding="16">
-                        <Grid x:Name="G_Stats" HorizontalOptions="Center" Padding="0" Margin="0" RowSpacing="0" ColumnSpacing="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="40" />
-                                <ColumnDefinition Width="40" />
-                                <ColumnDefinition Width="80" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
+                    <Label Grid.Row="1" Text="PS" Style="{StaticResource Field}" />
+                    <Label Grid.Row="2" Text="Ataque" Style="{StaticResource Field}" />
+                    <Label Grid.Row="3" Text="Defensa" Style="{StaticResource Field}" />
+                    <Label Grid.Row="4" Text="At. Esp." Style="{StaticResource Field}" />
+                    <Label Grid.Row="5" Text="Def. Esp." Style="{StaticResource Field}" />
+                    <Label Grid.Row="6" Text="Velocidad" Style="{StaticResource Field}" />
 
-                            <!-- No heading for the first column-->
-                            <Label Text="HP"         Grid.Row="1" Grid.Column="0" VerticalTextAlignment="Center" HorizontalTextAlignment="Start"/>
-                            <Label Text="ATK"        Grid.Row="2" Grid.Column="0" VerticalTextAlignment="Center" HorizontalTextAlignment="Start"/>
-                            <Label Text="DEF"        Grid.Row="3" Grid.Column="0" VerticalTextAlignment="Center" HorizontalTextAlignment="Start"/>
-                            <Label Text="SPA"        Grid.Row="4" Grid.Column="0" VerticalTextAlignment="Center" HorizontalTextAlignment="Start"/>
-                            <Label Text="SPD"        Grid.Row="5" Grid.Column="0" VerticalTextAlignment="Center" HorizontalTextAlignment="Start"/>
-                            <Label Text="SPE"        Grid.Row="6" Grid.Column="0" VerticalTextAlignment="Center" HorizontalTextAlignment="Start"/>
+                    <controls:NumberField Grid.Row="1" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_HP}" />
+                    <controls:NumberField Grid.Row="2" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_ATK}" />
+                    <controls:NumberField Grid.Row="3" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_DEF}" />
+                    <controls:NumberField Grid.Row="4" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPA}" />
+                    <controls:NumberField Grid.Row="5" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPD}" />
+                    <controls:NumberField Grid.Row="6" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPE}" />
 
-                            <Label Text="IVs"        Grid.Row="0" Grid.Column="1" VerticalTextAlignment="Center" HorizontalTextAlignment="Start" x:Name="L_IVs"/>
-                            <xForms:SfNumericTextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource UintEntryIV}" Value="{Binding Data.IV_HP }" Completed="HandleIV" x:Name="IV_HP"/>
-                            <xForms:SfNumericTextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource UintEntryIV}" Value="{Binding Data.IV_ATK}" Completed="HandleIV" x:Name="IV_ATK"/>
-                            <xForms:SfNumericTextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource UintEntryIV}" Value="{Binding Data.IV_DEF}" Completed="HandleIV" x:Name="IV_DEF"/>
-                            <xForms:SfNumericTextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource UintEntryIV}" Value="{Binding Data.IV_SPA}" Completed="HandleIV" x:Name="IV_SPA"/>
-                            <xForms:SfNumericTextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource UintEntryIV}" Value="{Binding Data.IV_SPD}" Completed="HandleIV" x:Name="IV_SPD"/>
-                            <xForms:SfNumericTextBox Grid.Row="6" Grid.Column="1" Style="{StaticResource UintEntryIV}" Value="{Binding Data.IV_SPE}" Completed="HandleIV" x:Name="IV_SPE"/>
+                    <controls:NumberField Grid.Row="1" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_HP}" />
+                    <controls:NumberField Grid.Row="2" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_ATK}" />
+                    <controls:NumberField Grid.Row="3" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_DEF}" />
+                    <controls:NumberField Grid.Row="4" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPA}" />
+                    <controls:NumberField Grid.Row="5" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPD}" />
+                    <controls:NumberField Grid.Row="6" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPE}" />
 
-                            <Label Text="EVs"        Grid.Row="0" Grid.Column="2" VerticalTextAlignment="Center" HorizontalTextAlignment="Start" x:Name="L_EVs"/>
-                            <xForms:SfNumericTextBox Grid.Row="1" Grid.Column="2" Style="{StaticResource UintEntryEV}" Value="{Binding Data.EV_HP }" Completed="HandleEV" x:Name="EV_HP"/>
-                            <xForms:SfNumericTextBox Grid.Row="2" Grid.Column="2" Style="{StaticResource UintEntryEV}" Value="{Binding Data.EV_ATK}" Completed="HandleEV" x:Name="EV_ATK"/>
-                            <xForms:SfNumericTextBox Grid.Row="3" Grid.Column="2" Style="{StaticResource UintEntryEV}" Value="{Binding Data.EV_DEF}" Completed="HandleEV" x:Name="EV_DEF"/>
-                            <xForms:SfNumericTextBox Grid.Row="4" Grid.Column="2" Style="{StaticResource UintEntryEV}" Value="{Binding Data.EV_SPA}" Completed="HandleEV" x:Name="EV_SPA"/>
-                            <xForms:SfNumericTextBox Grid.Row="5" Grid.Column="2" Style="{StaticResource UintEntryEV}" Value="{Binding Data.EV_SPD}" Completed="HandleEV" x:Name="EV_SPD"/>
-                            <xForms:SfNumericTextBox Grid.Row="6" Grid.Column="2" Style="{StaticResource UintEntryEV}" Value="{Binding Data.EV_SPE}" Completed="HandleEV" x:Name="EV_SPE"/>
-                        </Grid>
-                    </ScrollView>
-                </tabView:SfTabItem.Content>
-            </tabView:SfTabItem>
+                    <VerticalStackLayout Grid.Row="1" Grid.RowSpan="6" Grid.Column="3" Spacing="8" Padding="10,0,0,0">
+                        <Button Text="IVs al máximo" Clicked="OnMaxIVs" />
+                        <Button Text="Borrar EVs" Clicked="OnClearEVs" />
+                    </VerticalStackLayout>
+                </Grid>
 
-            <tabView:SfTabItem Title="OT/Misc">
-                <tabView:SfTabItem.Content>
-                    <ScrollView Padding="16">
-                    <StackLayout>
-                        <StackLayout Orientation="Horizontal" HorizontalOptions="Center">
-                            <Label x:Name="L_OT" VerticalTextAlignment="Center" Text="OT"></Label>
-                            <Entry x:Name="TB_OT" WidthRequest="180" Text="{Binding OT_Name}" MaxLength="{Binding Data.OTLength}"></Entry>
-                        </StackLayout>
-                        <StackLayout Orientation="Horizontal" HorizontalOptions="Center">
-                            <Label x:Name="L_TID" VerticalTextAlignment="Center" Text="TID"></Label>
-                            <xForms:SfNumericTextBox Style="{StaticResource UintEntry65535}" Value="{Binding Data.TID}" Completed="HandleID" x:Name="TB_TID"/>
-                        </StackLayout>
-                        <StackLayout Orientation="Horizontal" HorizontalOptions="Center" IsVisible="{Binding FeatureFlags.SID}">
-                            <Label x:Name="L_SID" VerticalTextAlignment="Center" Text="SID"></Label>
-                            <xForms:SfNumericTextBox Style="{StaticResource UintEntry65535}" Value="{Binding Data.SID}" Completed="HandleID" x:Name="TB_SID"/>
-                        </StackLayout>
-                        <StackLayout Orientation="Horizontal" HorizontalOptions="Center" IsVisible="{Binding FeatureFlags.Handler}">
-                            <Label x:Name="L_HT" VerticalTextAlignment="Center" Text="HT"></Label>
-                            <Entry x:Name="TB_HT" WidthRequest="180" Text="{Binding HT_Name}" MaxLength="{Binding Data.OTLength}"></Entry>
-                        </StackLayout>
-                    </StackLayout>
-                    </ScrollView>
-                </tabView:SfTabItem.Content>
-            </tabView:SfTabItem>
-        </tabView:SfTabView>
+                <!-- ===== Entrenador ===== -->
+                <Grid x:Name="P4" IsVisible="False" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                    <Label Grid.Row="0" Grid.Column="0" Text="Entrenador (OT)" Style="{StaticResource Field}" />
+                    <Entry Grid.Row="0" Grid.Column="1" Text="{Binding OT_Name}" MaxLength="{Binding Data.OTLength}" />
 
-    </StackLayout>
+                    <Label Grid.Row="0" Grid.Column="2" Text="Último entrenador (HT)" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Handler}" />
+                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding HT_Name}" MaxLength="{Binding Data.OTLength}" IsVisible="{Binding FeatureFlags.Handler}" />
 
+                    <Label Grid.Row="1" Grid.Column="0" Text="ID (TID)" Style="{StaticResource Field}" />
+                    <controls:NumberField Grid.Row="1" Grid.Column="1" ShowButtons="False" Maximum="65535" Value="{Binding TID}" />
+
+                    <Label Grid.Row="1" Grid.Column="2" Text="ID secreto (SID)" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.SID}" />
+                    <controls:NumberField Grid.Row="1" Grid.Column="3" ShowButtons="False" Maximum="65535" Value="{Binding SID}" IsVisible="{Binding FeatureFlags.SID}" />
+                </Grid>
+            </Grid>
+        </ScrollView>
+    </Grid>
 </ContentPage>

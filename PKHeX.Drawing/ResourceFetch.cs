@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using SkiaSharp;
 
@@ -9,27 +9,45 @@ namespace PKHeX.Drawing
         private static readonly Assembly A = typeof(SpriteBuilder).GetTypeInfo().Assembly;
         private const string ResourcePrefix = "PKHeX.Drawing";
 
-        private static readonly Dictionary<string, SKBitmap> Dict = new Dictionary<string, SKBitmap>();
+        // Thread-safe: los sprites se generan en segundo plano para no bloquear la UI.
+        private static readonly ConcurrentDictionary<string, SKBitmap> Dict = new();
+        private static readonly SKBitmap Missing = new(1, 1);
 
         public static SKBitmap LoadBitmapResource(string resourceID)
         {
+            var file = $"{ResourcePrefix}.Images.{resourceID}.png";
+            var result = Dict.GetOrAdd(file, Load);
+            return ReferenceEquals(result, Missing) ? null : result;
+        }
+
+        private static SKBitmap Load(string file)
+        {
             try
             {
-                var all = A.GetManifestResourceNames();
-                var file = $"{ResourcePrefix}.Images.{resourceID}.png";
-                if (Dict.TryGetValue(file, out var val))
-                    return val;
-
                 using var stream = A.GetManifestResourceStream(file);
                 if (stream == null)
-                    return null;
-                val = SKBitmap.Decode(stream);
-                Dict.Add(file, val);
-                return val;
+                    return Missing;
+                var bmp = SKBitmap.Decode(stream);
+                if (bmp == null)
+                    return Missing;
+
+                // ImageUtil manipula los píxeles asumiendo orden BGRA. En Android el formato nativo
+                // de Skia es RGBA, lo que invertía rojo/azul en sprites modificados (shiny, glow...).
+                if (bmp.ColorType != SKColorType.Bgra8888)
+                {
+                    var converted = bmp.Copy(SKColorType.Bgra8888);
+                    if (converted != null)
+                    {
+                        bmp.Dispose();
+                        bmp = converted;
+                    }
+                }
+                bmp.SetImmutable();
+                return bmp;
             }
             catch
             {
-                return null;
+                return Missing;
             }
         }
     }
