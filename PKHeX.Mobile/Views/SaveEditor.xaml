@@ -14,35 +14,35 @@
     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Padding="12,6,12,8">
 
         <!-- ===== Izquierda: Caja / Equipo / Trucos ===== -->
-        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" RowSpacing="6">
+        <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="6">
+            <!-- Una sola fila: pestañas + navegación de caja (deja más alto para los huecos) -->
             <HorizontalStackLayout Grid.Row="0" Spacing="6">
                 <Button x:Name="TabBox" Text="Caja" Clicked="OnTabBox" />
                 <Button x:Name="TabParty" Text="Equipo" Clicked="OnTabParty" />
                 <Button x:Name="TabCheats" Text="Trucos" Clicked="OnTabCheats" />
+                <HorizontalStackLayout x:Name="BoxNav" Spacing="4" Margin="8,0,0,0">
+                    <Button Text="◀" Clicked="OnPrevBox" WidthRequest="48" Padding="0" />
+                    <controls:ComboPicker x:Name="CB_Box" Title="Caja" WidthRequest="150"
+                                          ItemsSource="{Binding BoxNames}"
+                                          SelectedValue="{Binding CurrentBox}" />
+                    <Button Text="▶" Clicked="OnNextBox" WidthRequest="48" Padding="0" />
+                </HorizontalStackLayout>
             </HorizontalStackLayout>
 
-            <Grid x:Name="BoxNav" Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                <Button Grid.Column="0" Text="◀ L1" Clicked="OnPrevBox" />
-                <controls:ComboPicker Grid.Column="1" x:Name="CB_Box" Title="Caja"
-                                      ItemsSource="{Binding BoxNames}"
-                                      SelectedValue="{Binding CurrentBox}" />
-                <Button Grid.Column="2" Text="R1 ▶" Clicked="OnNextBox" />
-            </Grid>
-
-            <!-- Caja: fondo + 30 huecos (generados en código) -->
-            <Grid x:Name="BoxArea" Grid.Row="2" VerticalOptions="Start">
-                <Image x:Name="PB_Wallpaper" Aspect="Fill" Opacity="0.55" />
-                <Grid x:Name="G_Box" RowSpacing="2" ColumnSpacing="2" Padding="4" />
+            <!-- Caja: fondo + 30 huecos (generados en código; su tamaño se adapta al alto disponible) -->
+            <Grid x:Name="BoxArea" Grid.Row="1" VerticalOptions="Fill" HorizontalOptions="Start">
+                <Image x:Name="PB_Wallpaper" Aspect="Fill" Opacity="0.55" VerticalOptions="Start" />
+                <Grid x:Name="G_Box" RowSpacing="2" ColumnSpacing="2" Padding="4" VerticalOptions="Start" />
             </Grid>
 
             <!-- Equipo: 6 huecos -->
-            <VerticalStackLayout x:Name="PartyArea" Grid.Row="1" Grid.RowSpan="2" IsVisible="False" Spacing="8">
+            <VerticalStackLayout x:Name="PartyArea" Grid.Row="1" IsVisible="False" Spacing="8">
                 <Grid x:Name="G_Party" RowSpacing="4" ColumnSpacing="4" Padding="4" />
                 <Label Text="A: acciones · X: copiar al panel · Y: colocar panel" TextColor="{StaticResource TextMuted}" FontSize="12" />
             </VerticalStackLayout>
 
             <!-- Trucos -->
-            <VerticalStackLayout x:Name="CheatsArea" Grid.Row="1" Grid.RowSpan="2" IsVisible="False" Spacing="8" WidthRequest="420">
+            <VerticalStackLayout x:Name="CheatsArea" Grid.Row="1" IsVisible="False" Spacing="8" WidthRequest="420">
                 <Label Text="TRUCOS DE PARTIDA" Style="{StaticResource Section}" />
                 <Button Text="Dinero al máximo" Clicked="B_Money_Max_Click" />
                 <Button Text="Rellenar inventario" Clicked="B_Inventory_All_Click" />
@@ -54,26 +54,30 @@
         <ScrollView Grid.Column="1" x:Name="SidePanel">
             <VerticalStackLayout Spacing="6">
                 <Label Text="POKÉMON ACTIVO" Style="{StaticResource Section}" />
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <ImageButton x:Name="PB_Pane" Style="{StaticResource Slot}" WidthRequest="102" HeightRequest="84" Clicked="B_EditPanePKM_Click" />
-                    <Label Grid.Column="1" Text="{Binding ShowdownText}" Style="{StaticResource Mono}" LineBreakMode="WordWrap" MaxLines="9" />
-                </Grid>
+                <ImageButton x:Name="PB_Pane" Style="{StaticResource Slot}" WidthRequest="102" HeightRequest="84" HorizontalOptions="Start" Clicked="B_EditPanePKM_Click" />
+                <Label Text="{Binding ShowdownText}" Style="{StaticResource Mono}" LineBreakMode="WordWrap" MaxLines="8" />
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="6" RowSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="6" RowSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <Grid.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                            <Setter Property="FontSize" Value="14" />
+                            <Setter Property="Padding" Value="4,6" />
+                        </Style>
+                    </Grid.Resources>
                     <Button Grid.Row="0" Grid.Column="0" Text="Editar" Style="{StaticResource Primary}" Clicked="B_EditPanePKM_Click" />
                     <Button Grid.Row="0" Grid.Column="1" Text="Legalizar" Clicked="B_Legalize_Click" />
+                    <Button Grid.Row="1" Grid.ColumnSpan="2" Text="Ver legalidad" Clicked="B_Legality_Click" />
 
-                    <Label Grid.Row="1" Grid.ColumnSpan="2" Text="IMPORTAR" Style="{StaticResource Section}" />
-                    <Button Grid.Row="2" Grid.Column="0" Text="Set Showdown" Clicked="B_ImportShowdownPKM_Click" />
-                    <Button Grid.Row="2" Grid.Column="1" Text="QR desde imagen" Clicked="B_ImportQR_Click" />
-                    <Button Grid.Row="3" Grid.Column="0" Text="PKM (portapapeles)" Clicked="B_ImportPKM_Click" />
-                    <Button Grid.Row="3" Grid.Column="1" Text="Ver legalidad" Clicked="B_Legality_Click" />
+                    <Label Grid.Row="2" Grid.ColumnSpan="2" Text="IMPORTAR (portapapeles / imagen)" Style="{StaticResource Section}" />
+                    <Button Grid.Row="3" Grid.Column="0" Text="Showdown" Clicked="B_ImportShowdownPKM_Click" />
+                    <Button Grid.Row="3" Grid.Column="1" Text="QR imagen" Clicked="B_ImportQR_Click" />
+                    <Button Grid.Row="4" Grid.ColumnSpan="2" Text="PKM base64" Clicked="B_ImportPKM_Click" />
 
-                    <Label Grid.Row="4" Grid.ColumnSpan="2" Text="EXPORTAR" Style="{StaticResource Section}" />
-                    <Button Grid.Row="5" Grid.Column="0" Text="Set Showdown" Clicked="B_ExportShowdownPKM_Click" />
-                    <Button Grid.Row="5" Grid.Column="1" Text="Código QR" Clicked="B_ExportQR_Click" />
+                    <Label Grid.Row="5" Grid.ColumnSpan="2" Text="EXPORTAR" Style="{StaticResource Section}" />
+                    <Button Grid.Row="6" Grid.Column="0" Text="Showdown" Clicked="B_ExportShowdownPKM_Click" />
+                    <Button Grid.Row="6" Grid.Column="1" Text="Código QR" Clicked="B_ExportQR_Click" />
                 </Grid>
-                <Button Text="PKM al portapapeles (base64)" Clicked="B_ExportPKM_Click" />
+                <Button Text="Copiar PKM (base64)" FontSize="14" Clicked="B_ExportPKM_Click" />
             </VerticalStackLayout>
         </ScrollView>
     </Grid>

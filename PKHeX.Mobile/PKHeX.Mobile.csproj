@@ -20,7 +20,9 @@
     <SupportedOSPlatformVersion>30.0</SupportedOSPlatformVersion>
 
     <!-- La Thor es arm64: no empaquetamos x86/x64/armv7 -> APK más pequeño. -->
-    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(EmulatorBuild)' != 'true'">android-arm64</RuntimeIdentifiers>
+    <!-- dotnet build -p:EmulatorBuild=true : APK x86_64 solo para probar en el emulador del PC. -->
+    <RuntimeIdentifiers Condition="'$(EmulatorBuild)' == 'true'">android-x64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
 
     <!-- XAML compilado + bindings compilados -->

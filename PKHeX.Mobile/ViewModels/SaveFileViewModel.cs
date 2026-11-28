@@ -16,7 +16,7 @@ namespace PKHeX.ViewModels
         /// <summary> Hay cambios sin guardar. </summary>
         public bool Dirty { get; set; }
 
-        public List<ComboItem> BoxNames { get; } = new();
+        public List<ComboItem> BoxNames { get; private set; } = new();
 
         /// <summary> Contenido de la caja actual (se vuelca a la partida al cambiar de caja o guardar). </summary>
         public PKM[] BoxData { get; private set; } = System.Array.Empty<PKM>();
@@ -31,8 +31,15 @@ namespace PKHeX.ViewModels
 
             if (s.HasBox)
             {
-                BoxNames.Clear();
-                BoxNames.AddRange(Enumerable.Range(0, s.BoxCount).Select(i => new ComboItem(s.GetBoxName(i), i)));
+                // Lista nueva + notificación: el selector de caja se enlaza antes de Initialize.
+                BoxNames = Enumerable.Range(0, s.BoxCount).Select(i =>
+                {
+                    // Algunas partidas traen nombres con bytes de relleno (\0, ￿...) que no se ven.
+                    var name = new string((s.GetBoxName(i) ?? string.Empty)
+                        .Where(c => !char.IsControl(c) && c != '￿' && c != '￾' && !char.IsSurrogate(c)).ToArray()).Trim();
+                    return new ComboItem(name.Length == 0 ? $"Caja {i + 1}" : name, i);
+                }).ToList();
+                OnPropertyChanged(nameof(BoxNames));
                 int box = s.CurrentBox;
                 CurrentBox = box <= 0 ? 0 : box % s.BoxCount;
             }

@@ -24,6 +24,10 @@ namespace PKHeX
         {
             GameInfo.CurrentLanguage = lang;
             GameInfo.Strings = GameInfo.GetStrings(lang);
+            // Igual que PKHeX de escritorio: sin esto, el análisis de cintas lanza KeyNotFoundException
+            // y "Legalizar" (AutoMod) fallaba siempre (también en el PKHeX.Mobile original).
+            RibbonStrings.ResetDictionary(GameInfo.Strings.ribbons);
+            ParseSettings.ChangeLocalizationStrings(GameInfo.Strings.movelist, GameInfo.Strings.specieslist);
         }
     }
 }

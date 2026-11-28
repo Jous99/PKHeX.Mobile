@@ -16,6 +16,7 @@ namespace PKHeX.Mobile.Views
         private CancellationTokenSource _scanCts;
         private bool _busy;
         private bool _firstAppear = true;
+        private bool _resumeHooked;
 
         public string GamepadHelp => "Cruceta: elegir partida · A: abrir · Y: buscar · Start: abrir archivo · Select: ajustes";
 
@@ -28,6 +29,12 @@ namespace PKHeX.Mobile.Views
         {
             base.OnAppearing();
             PermissionBox.IsVisible = !StorageAccess.HasAllFilesAccess;
+            if (!_resumeHooked && Window != null)
+            {
+                // Al volver de los ajustes de Android (permiso concedido) OnAppearing no se repite.
+                Window.Resumed += OnWindowResumed;
+                _resumeHooked = true;
+            }
             CompanionScreen.SetHelp(GamepadHelp);
             CompanionScreen.ShowText("PKHeX Thor", "Elige una partida de la lista.\n\nLas partidas se buscan en las carpetas configuradas en Ajustes (RetroArch, ROMs, melonDS, PKHeX…).");
 
@@ -38,6 +45,15 @@ namespace PKHeX.Mobile.Views
                     _ = Scan();
                 LV_Saves.Focus();
             }
+        }
+
+        private void OnWindowResumed(object sender, EventArgs e)
+        {
+            bool wasMissing = PermissionBox.IsVisible;
+            bool granted = StorageAccess.HasAllFilesAccess;
+            PermissionBox.IsVisible = !granted;
+            if (wasMissing && granted && VM.Saves.Count == 0 && AppSettings.AutoScan)
+                _ = Scan();
         }
 
         public bool OnGamepadButton(GamepadButton button)

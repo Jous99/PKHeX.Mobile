@@ -1,0 +1,87 @@
+PKHeX Thor
+==========
+
+*[English](README.md)*
+![License](https://img.shields.io/badge/License-GPLv3-blue.svg)
+
+Editor de partidas de Pokémon (series principales) para Android, adaptado a la consola **AYN Thor**
+(Android 13, Snapdragon 8 Gen 2, doble pantalla OLED y mandos integrados).
+
+Fork de [kwsch/PKHeX.Mobile](https://github.com/kwsch/PKHeX.Mobile), migrado de Xamarin.Forms (sin soporte desde 2024) a **.NET 10 MAUI**.
+
+Formatos soportados (los de PKHeX.Core):
+* Partidas ("main", \*.sav, \*.dsv, \*.srm, \*.dat, \*.gci, \*.bin…)
+* Archivos de Pokémon individuales (.pk\*, \*.ck3, \*.xk3, \*.bk4, \*.pb7)
+* Conversión entre generaciones.
+
+**No apoyamos ni toleramos hacer trampas a costa de otros. No uses Pokémon modificados en combates o intercambios con quien no sepa que lo están.**
+
+## Novedades respecto a PKHeX.Mobile
+
+### Para la AYN Thor
+* **Control total con el mando**: la cruceta/stick mueve el foco, que se ve con un borde rojo.
+  | Botón | Menú principal | Editor de partida | Editor de Pokémon |
+  |---|---|---|---|
+  | A | Abrir partida | Acciones del hueco | Editar campo |
+  | B | Atrás | Salir (avisa si hay cambios) | Volver |
+  | L1 / R1 | – | Caja anterior / siguiente | Pestaña anterior / siguiente |
+  | X | – | Copiar hueco al panel activo | Informe de legalidad |
+  | Y | Buscar partidas | Colocar el panel activo en el hueco | Legalizar |
+  | Start | Abrir archivo… | Guardar | Hecho |
+  | Select | Ajustes | Caja / Equipo / Trucos | – |
+* **Pantalla inferior** (API Presentation de Android): muestra el sprite grande, el set Showdown y el informe
+  de legalidad del Pokémon seleccionado, más la leyenda de controles. Se puede desactivar en Ajustes.
+* **Diseño horizontal** para la pantalla de 1920×1080: caja 6×5 y panel activo a la vez.
+* **Tema AMOLED** (negro puro) y sprites escalados "pixel perfect" (sin borrosidad).
+* **QR desde imagen** (la Thor no tiene cámara): importa un QR desde una captura o imagen.
+* **APK solo arm64**, AOT perfilado y R8: más pequeño y arranque más rápido.
+
+### Partidas de emuladores
+* Búsqueda automática en segundo plano en carpetas típicas (memoria interna y microSD):
+  `PKHeX`, `RetroArch/saves`, `ROMs`, `melonDS`, `Saves`, `Download`… Configurable en Ajustes.
+  Filtra por extensión y tamaño antes de leer (el original leía cada archivo completo en el hilo de la UI).
+* **Guardar en el sitio**: sobrescribe la partida original (escritura atómica) dejando antes una copia en
+  `/PKHeX/backups`. También se puede exportar una copia a `/PKHeX/exports/<fecha>/`.
+* Requiere el permiso "Acceso a todos los archivos" (la app lleva a la pantalla de Android para concederlo).
+
+### Rendimiento y correcciones
+* Los sprites de la caja (y su análisis de legalidad) se generan fuera del hilo de la UI.
+* La legalidad del editor se recalcula en segundo plano con retardo, no en cada lectura de binding.
+* Corregido el intercambio rojo/azul en sprites modificados (Android decodifica en RGBA, el código esperaba BGRA).
+* Caché de recursos segura entre hilos; ya no se lista el manifiesto de recursos en cada carga.
+* "Editar" un hueco escribe el resultado de vuelta en ese hueco.
+* "Legalizar" funciona: ahora se inicializan los textos de cintas (en el original fallaba siempre).
+* Confirmación real al salir con cambios sin guardar (antes no funcionaba).
+* Sin dependencias de pago: se eliminan Syncfusion (y su clave de licencia), Acr.UserDialogs, Fody y ZXing.Mobile.
+
+## Compilar
+
+Requisitos: .NET 10 SDK con el workload `maui-android`, JDK 17 y Android SDK (API 36).
+
+```powershell
+dotnet workload install maui-android
+.\build.ps1
+```
+
+El APK firmado queda en `artifacts\com.jous.pkhexthor-Signed.apk`. `build.ps1` usa, si existe, una toolchain
+local en `%LOCALAPPDATA%\pkhex-toolchain` (`dotnet\`, `jdk\`, `android-sdk\`); se puede cambiar con la
+variable `PKHEX_TOOLCHAIN`. El APK va firmado con la clave de depuración: para distribuirlo, firma con tu
+propia clave (`-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=...`).
+
+## Instalar en la Thor
+
+1. Copia el APK a la consola (o `adb install -r com.jous.pkhexthor-Signed.apk`).
+2. Ábrelo y pulsa **Conceder acceso** → activa "Permitir acceso para gestionar todos los archivos".
+3. Pulsa **Buscar partidas** (Y). Si tus partidas están en otra carpeta, añádela en Ajustes.
+
+## Notas
+
+* PKHeX.Core se mantiene en la versión 21.8.6 porque `deps/PKHeX.Core.AutoMod.dll` (Legalizar) está compilada
+  contra ella. Actualizar a una versión reciente de PKHeX.Core (juegos nuevos) requiere también un AutoMod
+  compatible.
+* La pantalla inferior se detecta automáticamente; si el sistema la reserva para otra app, PKHeX funciona igual
+  en la pantalla superior.
+
+## Licencia
+
+GPLv3, igual que el proyecto original. Créditos: Kaphotics y colaboradores de PKHeX / PKHeX.Mobile.

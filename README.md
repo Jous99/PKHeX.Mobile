@@ -1,84 +1,138 @@
 PKHeX Thor
 ==========
+
+*[Español](README.es.md)*
+
 ![License](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
-Editor de partidas de Pokémon (series principales) para Android, adaptado a la consola **AYN Thor**
-(Android 13, Snapdragon 8 Gen 2, doble pantalla OLED y mandos integrados).
+Pokémon core series save editor for Android, tailored for the **AYN Thor** handheld
+(Android 13, Snapdragon 8 Gen 2, dual OLED screens and built-in controls).
 
-Fork de [kwsch/PKHeX.Mobile](https://github.com/kwsch/PKHeX.Mobile), migrado de Xamarin.Forms (sin soporte desde 2024) a **.NET 10 MAUI**.
+Fork of [kwsch/PKHeX.Mobile](https://github.com/kwsch/PKHeX.Mobile), migrated from Xamarin.Forms (out of support since 2024) to **.NET 10 MAUI**.
 
-Formatos soportados (los de PKHeX.Core):
-* Partidas ("main", \*.sav, \*.dsv, \*.srm, \*.dat, \*.gci, \*.bin…)
-* Archivos de Pokémon individuales (.pk\*, \*.ck3, \*.xk3, \*.bk4, \*.pb7)
-* Conversión entre generaciones.
+Supported files (everything PKHeX.Core handles):
+* Save files ("main", \*.sav, \*.dsv, \*.srm, \*.dat, \*.gci, \*.bin…)
+* Individual Pokémon entity files (.pk\*, \*.ck3, \*.xk3, \*.bk4, \*.pb7)
+* Transferring from one generation to another, converting formats along the way.
 
-**No apoyamos ni toleramos hacer trampas a costa de otros. No uses Pokémon modificados en combates o intercambios con quien no sepa que lo están.**
+**We do not support or condone cheating at the expense of others. Do not use significantly hacked Pokémon in battle or in trades with those who are unaware hacked Pokémon are in use.**
 
-## Novedades respecto a PKHeX.Mobile
+## What's new compared to PKHeX.Mobile
 
-### Para la AYN Thor
-* **Control total con el mando**: la cruceta/stick mueve el foco, que se ve con un borde rojo.
-  | Botón | Menú principal | Editor de partida | Editor de Pokémon |
+### For the AYN Thor
+* **Full gamepad control**: the D-pad/stick moves the focus, shown with a red outline.
+  | Button | Main menu | Save editor | Pokémon editor |
   |---|---|---|---|
-  | A | Abrir partida | Acciones del hueco | Editar campo |
-  | B | Atrás | Salir (avisa si hay cambios) | Volver |
-  | L1 / R1 | – | Caja anterior / siguiente | Pestaña anterior / siguiente |
-  | X | – | Copiar hueco al panel activo | Informe de legalidad |
-  | Y | Buscar partidas | Colocar el panel activo en el hueco | Legalizar |
-  | Start | Abrir archivo… | Guardar | Hecho |
-  | Select | Ajustes | Caja / Equipo / Trucos | – |
-* **Pantalla inferior** (API Presentation de Android): muestra el sprite grande, el set Showdown y el informe
-  de legalidad del Pokémon seleccionado, más la leyenda de controles. Se puede desactivar en Ajustes.
-* **Diseño horizontal** para la pantalla de 1920×1080: caja 6×5 y panel activo a la vez.
-* **Tema AMOLED** (negro puro) y sprites escalados "pixel perfect" (sin borrosidad).
-* **QR desde imagen** (la Thor no tiene cámara): importa un QR desde una captura o imagen.
-* **APK solo arm64**, AOT perfilado y R8: más pequeño y arranque más rápido.
+  | A | Open save | Slot actions | Edit field |
+  | B | Back | Exit (warns about unsaved changes) | Back |
+  | L1 / R1 | – | Previous / next box | Previous / next tab |
+  | X | – | Copy slot to the active panel | Legality report |
+  | Y | Scan for saves | Place the active panel into the slot | Legalize |
+  | Start | Open file… | Save | Done |
+  | Select | Settings | Box / Party / Cheats | – |
+* **Bottom screen** (Android Presentation API): shows the selected Pokémon's large sprite, Showdown set and
+  legality report, plus the button legend for the current page. Can be turned off in Settings.
+* **Landscape layout** for the 1920×1080 screen: 6×5 box and active panel side by side.
+* **AMOLED theme** (pure black) and pixel-perfect sprite scaling (no blur).
+* **QR from image** (the Thor has no camera): import a QR code from a screenshot or picture.
+* **arm64-only APK** with profiled AOT and R8: smaller download, faster startup.
 
-### Partidas de emuladores
-* Búsqueda automática en segundo plano en carpetas típicas (memoria interna y microSD):
-  `PKHeX`, `RetroArch/saves`, `ROMs`, `melonDS`, `Saves`, `Download`… Configurable en Ajustes.
-  Filtra por extensión y tamaño antes de leer (el original leía cada archivo completo en el hilo de la UI).
-* **Guardar en el sitio**: sobrescribe la partida original (escritura atómica) dejando antes una copia en
-  `/PKHeX/backups`. También se puede exportar una copia a `/PKHeX/exports/<fecha>/`.
-* Requiere el permiso "Acceso a todos los archivos" (la app lleva a la pantalla de Android para concederlo).
+### Emulator saves
+* Background scan of the usual folders (internal storage and microSD):
+  `PKHeX`, `RetroArch/saves`, `ROMs`, `melonDS`, `Saves`, `Download`… Configurable in Settings.
+  Files are filtered by extension and size before being read (the original read every file in full on the UI thread).
+* **Save in place**: overwrites the original save (atomic write) after storing a backup in
+  `/PKHeX/backups`. You can also export a copy to `/PKHeX/exports/<date>/`.
+* Requires the "All files access" permission (the app opens the Android screen to grant it).
 
-### Rendimiento y correcciones
-* Los sprites de la caja (y su análisis de legalidad) se generan fuera del hilo de la UI.
-* La legalidad del editor se recalcula en segundo plano con retardo, no en cada lectura de binding.
-* Corregido el intercambio rojo/azul en sprites modificados (Android decodifica en RGBA, el código esperaba BGRA).
-* Caché de recursos segura entre hilos; ya no se lista el manifiesto de recursos en cada carga.
-* "Editar" un hueco escribe el resultado de vuelta en ese hueco.
-* Confirmación real al salir con cambios sin guardar (antes no funcionaba).
-* Sin dependencias de pago: se eliminan Syncfusion (y su clave de licencia), Acr.UserDialogs, Fody y ZXing.Mobile.
+### Performance and fixes
+* Box sprites (and their legality check) are rendered off the UI thread.
+* Editor legality is recomputed in the background with a debounce, not on every binding read.
+* Fixed swapped red/blue channels on modified sprites (Android decodes as RGBA, the code expected BGRA).
+* Thread-safe resource cache; the resource manifest is no longer listed on every load.
+* "Edit" on a slot now writes the result back into that slot.
+* Proper confirmation when leaving with unsaved changes (it did not work before).
+* No paid dependencies: Syncfusion (and its embedded license key), Acr.UserDialogs, Fody and ZXing.Mobile are gone.
 
-## Compilar
+## Download
 
-Requisitos: .NET 10 SDK con el workload `maui-android`, JDK 17 y Android SDK (API 36).
+Ready-to-install APKs are published on the repository's **Releases** page, each with its changelog.
+See [CHANGELOG.md](CHANGELOG.md) for the full history.
+
+## Building
+
+Requirements: .NET 10 SDK with the `maui-android` workload, JDK 17 and the Android SDK (API 36).
 
 ```powershell
 dotnet workload install maui-android
 .\build.ps1
 ```
 
-El APK firmado queda en `artifacts\com.jous.pkhexthor-Signed.apk`. `build.ps1` usa, si existe, una toolchain
-local en `%LOCALAPPDATA%\pkhex-toolchain` (`dotnet\`, `jdk\`, `android-sdk\`); se puede cambiar con la
-variable `PKHEX_TOOLCHAIN`. El APK va firmado con la clave de depuración: para distribuirlo, firma con tu
-propia clave (`-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=...`).
+The signed APK ends up in `artifacts\com.jous.pkhexthor-Signed.apk`. `build.ps1` uses a local toolchain in
+`%LOCALAPPDATA%\pkhex-toolchain` (`dotnet\`, `jdk\`, `android-sdk\`) when present; override it with the
+`PKHEX_TOOLCHAIN` environment variable. Local builds are signed with the debug key.
 
-## Instalar en la Thor
+To test on the PC emulator (x86_64) instead of the Thor:
 
-1. Copia el APK a la consola (o `adb install -r com.jous.pkhexthor-Signed.apk`).
-2. Ábrelo y pulsa **Conceder acceso** → activa "Permitir acceso para gestionar todos los archivos".
-3. Pulsa **Buscar partidas** (Y). Si tus partidas están en otra carpeta, añádela en Ajustes.
+```powershell
+dotnet build PKHeX.Mobile\PKHeX.Mobile.csproj -f net10.0-android -c Release -p:EmulatorBuild=true
+```
 
-## Notas
+## Publishing a release
 
-* PKHeX.Core se mantiene en la versión 21.8.6 porque `deps/PKHeX.Core.AutoMod.dll` (Legalizar) está compilada
-  contra ella. Actualizar a una versión reciente de PKHeX.Core (juegos nuevos) requiere también un AutoMod
-  compatible.
-* La pantalla inferior se detecta automáticamente; si el sistema la reserva para otra app, PKHeX funciona igual
-  en la pantalla superior.
+The [`.forgejo/workflows/release.yml`](.forgejo/workflows/release.yml) workflow builds the APK and publishes it
+as a new release whenever a `v*` tag is pushed. Existing releases are never deleted or overwritten.
 
-## Licencia
+1. Add a section for the new version to `CHANGELOG.md` (`## [2.1.0] - YYYY-MM-DD`).
+2. Tag and push:
+   ```powershell
+   git tag v2.1.0
+   git push origin v2.1.0
+   ```
+3. The release notes are the matching `CHANGELOG.md` section, followed by the list of commits since the previous tag.
 
-GPLv3, igual que el proyecto original. Créditos: Kaphotics y colaboradores de PKHeX / PKHeX.Mobile.
+Versioning: `ApplicationDisplayVersion` comes from the tag (`v2.1.0` → `2.1.0`) and `ApplicationVersion`
+(the Android versionCode) from the workflow run number, so every release can be installed over the previous one.
+
+### Signing key (important)
+
+Android only installs an update over an existing install if both APKs are signed with the **same key**.
+Create a keystore once and keep it safe:
+
+```powershell
+keytool -genkeypair -v -keystore pkhex-thor.keystore -alias pkhexthor -keyalg RSA -keysize 4096 -validity 36500
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("pkhex-thor.keystore")) | Set-Clipboard
+```
+
+Then add these secrets under the repository's *Settings → Actions → Secrets*:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | The keystore file in base64 (copied by the command above) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias (`pkhexthor` in the example) |
+| `ANDROID_KEY_PASSWORD` | Key password |
+| `RELEASE_TOKEN` | *(optional)* Access token with `write:repository` scope, if the automatic token cannot create releases |
+
+Without these secrets the workflow still publishes, but signed with a throwaway debug key: you would have to
+uninstall before installing each new version (and lose the app settings).
+
+The workflow needs a Forgejo Actions runner with Docker and the `docker` label.
+
+## Installing on the Thor
+
+1. Copy the APK to the handheld (or `adb install -r PKHeX-Thor-vX.Y.Z.apk`).
+2. Open the app and press **Grant access** → enable "Allow access to manage all files".
+3. Press **Scan for saves** (Y). If your saves live in another folder, add it in Settings.
+
+## Notes
+
+* PKHeX.Core stays at version 21.8.6 because `deps/PKHeX.Core.AutoMod.dll` (Legalize) is built against it.
+  Updating to a recent PKHeX.Core (newer games) also requires a matching AutoMod build.
+* The bottom screen is detected automatically; if the system reserves it for another app, PKHeX keeps working
+  on the top screen.
+* The in-app UI is in Spanish; game data (species, moves, items…) follows the language chosen in Settings.
+
+## License
+
+GPLv3, same as the original project. Credits: Kaphotics and the PKHeX / PKHeX.Mobile contributors.

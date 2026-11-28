@@ -39,6 +39,7 @@ namespace PKHeX.Mobile.Views
         {
             InitializeComponent();
             BuildSlots();
+            BoxArea.SizeChanged += (_, _) => ResizeBoxSlots();
             BindingContext = VM;
             VM.PropertyChanged += OnVMPropertyChanged;
             VM.Initialize(sav);
@@ -55,6 +56,13 @@ namespace PKHeX.Mobile.Views
             base.OnAppearing();
             CompanionScreen.SetHelp(GamepadHelp);
             ShowPaneOnCompanion();
+            // Al volver del editor, el foco regresa al hueco en el que estabas.
+            if (_focusedSlot >= 0)
+            {
+                var slots = _focusedParty ? PartySlots : BoxSlots;
+                if (_focusedSlot < slots.Length && slots[_focusedSlot].IsVisible)
+                    Dispatcher.Dispatch(() => slots[_focusedSlot].Focus());
+            }
         }
 
         #region Construcción de huecos
@@ -85,6 +93,33 @@ namespace PKHeX.Mobile.Views
                 PartySlots[i] = slot;
                 G_Party.Add(slot, i % 3, i / 3);
             }
+        }
+
+        private double _slotHeight;
+
+        /// <summary>
+        /// Ajusta el tamaño de los 30 huecos al alto disponible (mantiene la proporción 68:56 de los sprites),
+        /// para que la caja quepa entera sea cual sea la densidad de pantalla.
+        /// </summary>
+        private void ResizeBoxSlots()
+        {
+            var h = BoxArea.Height;
+            if (h <= 0)
+                return;
+            const double pad = 8, spacing = 2;
+            var slotH = Math.Floor((h - pad - (4 * spacing)) / 5);
+            slotH = Math.Clamp(slotH, 36, 84);
+            if (Math.Abs(slotH - _slotHeight) < 0.5)
+                return;
+            _slotHeight = slotH;
+            var slotW = Math.Floor(slotH * 68 / 56);
+            foreach (var slot in BoxSlots)
+            {
+                slot.HeightRequest = slotH;
+                slot.WidthRequest = slotW;
+            }
+            PB_Wallpaper.HeightRequest = (5 * slotH) + (4 * spacing) + pad;
+            PB_Wallpaper.WidthRequest = (6 * slotW) + (5 * spacing) + pad;
         }
 
         private ImageButton CreateSlot(int index, bool party)
