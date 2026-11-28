@@ -24,6 +24,9 @@ namespace PKHeX.Mobile.Logic
         private const string PRight = "M9.5 6l6 6-6 6-1.06-1.06L13.38 12 8.44 7.06z";
         private const string PEdit = "M15.3 4.2l4.5 4.5L9.5 19H5v-4.5zm0 2.12L6.5 15.12v2.38h2.38l8.8-8.8z";
         private const string PShield = "M12 3l7 2.8V11c0 4.4-2.9 8.3-7 10-4.1-1.7-7-5.6-7-10V5.8zm3.4 5.9l-4.4 4.4-2.4-2.4-1.06 1.06 3.46 3.46 5.46-5.46z";
+        private const string PDown = "M6 9.5l1.06-1.06L12 13.38l4.94-4.94L18 9.5l-6 6z";
+        private const string PQr = "M4 4h7v7H4zm1.5 1.5v4h4v-4zM13 4h7v7h-7zm1.5 1.5v4h4v-4zM4 13h7v7H4zm1.5 1.5v4h4v-4zM13 13h2v2h-2zm2 2h2v2h-2zm2-2h3v2h-3zm-4 4h2v3h-2zm4 0h3v3h-3z";
+        private const string PCheck = "M9.5 15.6l-4-4 1.06-1.06 2.94 2.94 7.94-7.94L18.5 6.6z";
         private const string PList = "M5 6.25h14v1.5H5zm0 5h14v1.5H5zm0 5h9v1.5H5z";
 
         private static readonly SKColor Light = new(0xF4, 0xF4, 0xF5);
@@ -39,6 +42,9 @@ namespace PKHeX.Mobile.Logic
         public static ImageSource Edit => Get(nameof(Edit), PEdit);
         public static ImageSource Legalize => Get(nameof(Legalize), PShield);
         public static ImageSource Report => Get(nameof(Report), PList);
+        public static ImageSource Down => Get(nameof(Down), PDown);
+        public static ImageSource Qr => Get(nameof(Qr), PQr);
+        public static ImageSource Check => Get(nameof(Check), PCheck);
 
         private static ImageSource Get(string key, string data) => Cache.GetOrAdd(key, _ => Render(data, Light));
 

@@ -38,9 +38,11 @@ namespace PKHeX.Mobile.Views
             CompanionScreen.SetHelp("Cruceta: mover · A: cambiar · B: volver");
             CompanionScreen.ShowText("Ajustes", "Las carpetas se recorren hasta 5 niveles de profundidad buscando archivos de partida (.sav, .dsv, .srm, .dat, main…).");
             bool ok = StorageAccess.HasAllFilesAccess;
-            L_Access.Text = ok ? "✔ Acceso a todos los archivos concedido." : "✖ Falta \"Acceso a todos los archivos\": no se podrán leer ni guardar partidas de emuladores.";
+            L_Access.Text = ok ? "Concedido" : "No concedido: hace falta para leer y guardar partidas de emuladores.";
             L_Access.TextColor = (Microsoft.Maui.Graphics.Color)Application.Current.Resources[ok ? "Good" : "Bad"];
         }
+
+        private async void OnBack(object sender, System.EventArgs e) => await Navigation.PopAsync();
 
         private void OnAccess(object sender, EventArgs e) => StorageAccess.RequestAllFilesAccess();
 

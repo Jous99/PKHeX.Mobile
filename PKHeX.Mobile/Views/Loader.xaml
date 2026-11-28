@@ -76,7 +76,7 @@
                     <ListView x:Name="LV_Saves"
                               ItemsSource="{Binding Saves}"
                               RowHeight="76"
-                              SelectionMode="Single"
+                              SelectionMode="None"
                               SeparatorColor="{StaticResource Hairline}"
                               BackgroundColor="Transparent"
                               CachingStrategy="RecycleElement"

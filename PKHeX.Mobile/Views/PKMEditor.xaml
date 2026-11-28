@@ -3,191 +3,215 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:PKHeX.ViewModels"
              xmlns:controls="clr-namespace:PKHeX.Mobile.Controls"
+             xmlns:logic="clr-namespace:PKHeX.Mobile.Logic"
              x:Class="PKHeX.Mobile.Views.PKMEditor"
              x:DataType="vm:PKMViewModel"
+             NavigationPage.HasNavigationBar="False"
              Title="{Binding Title}">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="QR" Clicked="OnQR" />
-        <ToolbarItem Text="Hecho" Clicked="OnDone" />
-    </ContentPage.ToolbarItems>
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14" Padding="24,14,24,12">
 
-    <ContentPage.Resources>
-        <Style TargetType="controls:ComboPicker">
-            <Setter Property="MinimumWidthRequest" Value="200" />
-        </Style>
-    </ContentPage.Resources>
-
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6" Padding="12,4,12,8">
-
-        <!-- Cabecera -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-            <Image Source="{Binding SpriteSource}" WidthRequest="68" HeightRequest="56" Aspect="AspectFit" />
-            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                <Label Text="{Binding PKMTitle}" FontSize="20" FontAttributes="Bold" />
-                <Label x:Name="L_Legal" Text="{Binding LegalText}" FontSize="14" />
+        <!-- ===== Cabecera ===== -->
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
+            <Button Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Back}" WidthRequest="44" Padding="0" Clicked="OnDone" />
+            <Border Grid.Column="1" WidthRequest="68" HeightRequest="56" BackgroundColor="{StaticResource Surface2}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 10">
+                <Image Source="{Binding SpriteSource}" Aspect="AspectFit" Margin="2" />
+            </Border>
+            <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
+                <Label Text="{Binding PKMTitle}" Style="{StaticResource H2}" LineBreakMode="TailTruncation" />
+                <Label x:Name="L_Legal" Text="{Binding LegalText}" FontFamily="{StaticResource FontMedium}" FontSize="12" />
             </VerticalStackLayout>
-            <Button Grid.Column="2" Text="Legalizar [Y]" Clicked="OnLegalize" VerticalOptions="Center" />
-            <Button Grid.Column="3" Text="Informe [X]" Clicked="OnReport" VerticalOptions="Center" />
+            <HorizontalStackLayout Grid.Column="3" Spacing="8" VerticalOptions="Center">
+                <Button Text="Legalizar" ImageSource="{x:Static logic:Icons.Legalize}" Clicked="OnLegalize" />
+                <Button Text="Informe" Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Report}" Clicked="OnReport" />
+                <Button Text="QR" Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Qr}" Clicked="OnQR" />
+                <Button Text="Hecho" Style="{StaticResource Primary}" ImageSource="{x:Static logic:Icons.Check}" Clicked="OnDone" />
+            </HorizontalStackLayout>
         </Grid>
 
-        <!-- Pestañas (L1 / R1) -->
-        <HorizontalStackLayout Grid.Row="1" Spacing="6" x:Name="TabBar">
-            <Button x:Name="T0" Text="Principal" Clicked="OnTab" />
-            <Button x:Name="T1" Text="Encuentro" Clicked="OnTab" />
-            <Button x:Name="T2" Text="Movimientos" Clicked="OnTab" />
-            <Button x:Name="T3" Text="Estadísticas" Clicked="OnTab" />
-            <Button x:Name="T4" Text="Entrenador" Clicked="OnTab" />
-        </HorizontalStackLayout>
+        <!-- ===== Pestañas (L1 / R1) ===== -->
+        <Border Grid.Row="1" Padding="3" StrokeShape="RoundRectangle 10" HorizontalOptions="Start">
+            <HorizontalStackLayout Spacing="2" x:Name="TabBar">
+                <Button x:Name="T0" Text="Principal" Style="{StaticResource Seg}" Clicked="OnTab" />
+                <Button x:Name="T1" Text="Encuentro" Style="{StaticResource Seg}" Clicked="OnTab" />
+                <Button x:Name="T2" Text="Movimientos" Style="{StaticResource Seg}" Clicked="OnTab" />
+                <Button x:Name="T3" Text="Estadísticas" Style="{StaticResource Seg}" Clicked="OnTab" />
+                <Button x:Name="T4" Text="Entrenador" Style="{StaticResource Seg}" Clicked="OnTab" />
+            </HorizontalStackLayout>
+        </Border>
 
-        <ScrollView Grid.Row="2" x:Name="Scroller">
-            <Grid>
-                <!-- ===== Principal ===== -->
-                <Grid x:Name="P0" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
-                    <Label Grid.Row="0" Grid.Column="0" Text="Especie" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="0" Grid.Column="1" Title="Especie"
-                                          ItemsSource="{Binding Source.SpeciesList}" SelectedValue="{Binding Species}" />
+        <!-- ===== Contenido ===== -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,16">
+            <ScrollView x:Name="Scroller">
+                <Grid>
+                    <!-- Principal -->
+                    <Grid x:Name="P0" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Especie" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Especie" ItemsSource="{Binding Source.SpeciesList}" SelectedValue="{Binding Species}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6" IsVisible="{Binding FeatureFlags.Form}">
+                            <Label Text="Forma" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Forma" ItemsSource="{Binding Forms}" SelectedValue="{Binding Form}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="2" Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="Mote" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
+                                <HorizontalStackLayout Grid.Column="1" Spacing="2">
+                                    <Label Text="Personalizado" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                                    <Switch IsToggled="{Binding IsNicknamed}" Scale="0.8" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Grid>
+                            <Border BackgroundColor="{StaticResource Surface2}" Stroke="{StaticResource Hairline}" StrokeShape="RoundRectangle 8" Padding="10,0" HeightRequest="42">
+                                <Entry Text="{Binding Nickname}" MaxLength="{Binding Data.MaxStringLengthNickname}" BackgroundColor="Transparent" VerticalOptions="Center" />
+                            </Border>
+                        </VerticalStackLayout>
 
-                    <HorizontalStackLayout Grid.Row="0" Grid.Column="2" Spacing="4" HorizontalOptions="End">
-                        <Switch IsToggled="{Binding IsNicknamed}" VerticalOptions="Center" />
-                        <Label Text="Mote" Style="{StaticResource Field}" />
-                    </HorizontalStackLayout>
-                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding Nickname}" MaxLength="{Binding Data.MaxStringLengthNickname}" />
+                        <VerticalStackLayout Grid.Row="1" Spacing="6">
+                            <Label Text="Nivel" Style="{StaticResource FieldLabel}" />
+                            <controls:NumberField Minimum="1" Maximum="100" Value="{Binding CurrentLevel}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="6" IsVisible="{Binding FeatureFlags.Nature}">
+                            <Label Text="Naturaleza" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Naturaleza" ItemsSource="{Binding Source.NatureList}" SelectedValue="{Binding Nature}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="2" Spacing="6" IsVisible="{Binding FeatureFlags.Ability}">
+                            <Label Text="Habilidad" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Habilidad" ItemsSource="{Binding Abilities}" SelectedValue="{Binding AbilityIndex}" />
+                        </VerticalStackLayout>
 
-                    <Label Grid.Row="1" Grid.Column="0" Text="Nivel" Style="{StaticResource Field}" />
-                    <controls:NumberField Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="100" Value="{Binding CurrentLevel}" />
+                        <VerticalStackLayout Grid.Row="2" Spacing="6" IsVisible="{Binding FeatureFlags.HeldItem}">
+                            <Label Text="Objeto" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Objeto" ItemsSource="{Binding Source.ItemList}" SelectedValue="{Binding Item}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="2" Grid.Column="1" Spacing="6">
+                            <Label Text="Amistad" Style="{StaticResource FieldLabel}" />
+                            <controls:NumberField Minimum="0" Maximum="255" Step="10" Value="{Binding Friendship}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="2" Grid.Column="2" Spacing="6">
+                            <Label Text="Variocolor" Style="{StaticResource FieldLabel}" />
+                            <Switch IsToggled="{Binding IsShiny}" HorizontalOptions="Start" HeightRequest="42" />
+                        </VerticalStackLayout>
+                    </Grid>
 
-                    <Label Grid.Row="1" Grid.Column="2" Text="Amistad" Style="{StaticResource Field}" />
-                    <controls:NumberField Grid.Row="1" Grid.Column="3" Minimum="0" Maximum="255" Step="10" Value="{Binding Friendship}" />
+                    <!-- Encuentro -->
+                    <Grid x:Name="P1" IsVisible="False" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+                        <VerticalStackLayout Spacing="6" IsVisible="{Binding FeatureFlags.Version}">
+                            <Label Text="Juego de origen" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Juego de origen" ItemsSource="{Binding Source.Versions}" SelectedValue="{Binding Version}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6" IsVisible="{Binding FeatureFlags.Ball}">
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="Poké Ball" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
+                                <Image Source="{Binding BallSprite}" WidthRequest="18" HeightRequest="18" />
+                            </HorizontalStackLayout>
+                            <controls:ComboPicker Title="Poké Ball" ItemsSource="{Binding Source.Balls}" SelectedValue="{Binding Ball}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="2" Spacing="6" IsVisible="{Binding FeatureFlags.Met}">
+                            <Label Text="Nivel de encuentro" Style="{StaticResource FieldLabel}" />
+                            <controls:NumberField Minimum="0" Maximum="100" Value="{Binding MetLevel}" />
+                        </VerticalStackLayout>
 
-                    <Label Grid.Row="2" Grid.Column="0" Text="Objeto" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.HeldItem}" />
-                    <controls:ComboPicker Grid.Row="2" Grid.Column="1" Title="Objeto" IsVisible="{Binding FeatureFlags.HeldItem}"
-                                          ItemsSource="{Binding Source.ItemList}" SelectedValue="{Binding Item}" />
+                        <VerticalStackLayout Grid.Row="1" Grid.ColumnSpan="2" Spacing="6" IsVisible="{Binding FeatureFlags.Met}">
+                            <Label Text="Lugar de encuentro" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Lugar de encuentro" ItemsSource="{Binding MetLocations}" SelectedValue="{Binding MetLocation}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="2" Spacing="6" IsVisible="{Binding FeatureFlags.Dates}">
+                            <Label Text="Fecha" Style="{StaticResource FieldLabel}" />
+                            <DatePicker Date="{Binding MetDate}" MinimumDate="2000-01-01" MaximumDate="2099-12-31" HeightRequest="42" />
+                        </VerticalStackLayout>
 
-                    <Label Grid.Row="2" Grid.Column="2" Text="Naturaleza" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Nature}" />
-                    <controls:ComboPicker Grid.Row="2" Grid.Column="3" Title="Naturaleza" IsVisible="{Binding FeatureFlags.Nature}"
-                                          ItemsSource="{Binding Source.NatureList}" SelectedValue="{Binding Nature}" />
+                        <VerticalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="6" IsVisible="{Binding FeatureFlags.EggMet}">
+                            <Label Text="Lugar del huevo" Style="{StaticResource FieldLabel}" />
+                            <controls:ComboPicker Title="Lugar del huevo" ItemsSource="{Binding EggLocations}" SelectedValue="{Binding EggLocation}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="2" Grid.Column="2" Spacing="6" IsVisible="{Binding FeatureFlags.Dates}">
+                            <Label Text="Fecha del huevo" Style="{StaticResource FieldLabel}" />
+                            <DatePicker Date="{Binding EggMetDate}" MinimumDate="2000-01-01" MaximumDate="2099-12-31" HeightRequest="42" />
+                        </VerticalStackLayout>
+                    </Grid>
 
-                    <Label Grid.Row="3" Grid.Column="0" Text="Forma" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Form}" />
-                    <controls:ComboPicker Grid.Row="3" Grid.Column="1" Title="Forma" IsVisible="{Binding FeatureFlags.Form}"
-                                          ItemsSource="{Binding Forms}" SelectedValue="{Binding Form}" />
+                    <!-- Movimientos -->
+                    <Grid x:Name="P2" IsVisible="False" ColumnDefinitions="*,140" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="10">
+                        <Label Text="Movimiento" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Column="1" Text="Más PP" Style="{StaticResource FieldLabel}" />
 
-                    <Label Grid.Row="3" Grid.Column="2" Text="Habilidad" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Ability}" />
-                    <controls:ComboPicker Grid.Row="3" Grid.Column="3" Title="Habilidad" IsVisible="{Binding FeatureFlags.Ability}"
-                                          ItemsSource="{Binding Abilities}" SelectedValue="{Binding AbilityIndex}" />
+                        <controls:ComboPicker Grid.Row="1" Title="Movimiento 1" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move1}" IsFlagged="{Binding Move1Illegal}" />
+                        <controls:ComboPicker Grid.Row="1" Grid.Column="1" Title="Más PP" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps1}" />
+                        <controls:ComboPicker Grid.Row="2" Title="Movimiento 2" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move2}" IsFlagged="{Binding Move2Illegal}" />
+                        <controls:ComboPicker Grid.Row="2" Grid.Column="1" Title="Más PP" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps2}" />
+                        <controls:ComboPicker Grid.Row="3" Title="Movimiento 3" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move3}" IsFlagged="{Binding Move3Illegal}" />
+                        <controls:ComboPicker Grid.Row="3" Grid.Column="1" Title="Más PP" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps3}" />
+                        <controls:ComboPicker Grid.Row="4" Title="Movimiento 4" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move4}" IsFlagged="{Binding Move4Illegal}" />
+                        <controls:ComboPicker Grid.Row="4" Grid.Column="1" Title="Más PP" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps4}" />
 
-                    <Label Grid.Row="4" Grid.Column="0" Text="Variocolor" Style="{StaticResource Field}" />
-                    <Switch Grid.Row="4" Grid.Column="1" IsToggled="{Binding IsShiny}" HorizontalOptions="Start" />
+                        <HorizontalStackLayout Grid.Row="5" Grid.ColumnSpan="2" Spacing="8" Margin="0,6,0,0">
+                            <Label Text="Los movimientos ilegales se marcan en rojo." Style="{StaticResource Caption}" VerticalOptions="Center" />
+                            <Button Text="Más PP al máximo" Style="{StaticResource Ghost}" Clicked="OnMaxPP" />
+                            <Button Text="Quitar Más PP" Style="{StaticResource Ghost}" Clicked="OnClearPP" />
+                        </HorizontalStackLayout>
+                    </Grid>
+
+                    <!-- Estadísticas -->
+                    <Grid x:Name="P3" IsVisible="False" ColumnDefinitions="90,190,190,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+                        <Label Grid.Column="1" Text="IV (0–31)" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Column="2" Text="EV" Style="{StaticResource FieldLabel}" />
+
+                        <Label Grid.Row="1" Text="PS" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                        <Label Grid.Row="2" Text="Ataque" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                        <Label Grid.Row="3" Text="Defensa" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                        <Label Grid.Row="4" Text="At. Esp." Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                        <Label Grid.Row="5" Text="Def. Esp." Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                        <Label Grid.Row="6" Text="Velocidad" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+
+                        <controls:NumberField Grid.Row="1" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_HP}" />
+                        <controls:NumberField Grid.Row="2" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_ATK}" />
+                        <controls:NumberField Grid.Row="3" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_DEF}" />
+                        <controls:NumberField Grid.Row="4" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPA}" />
+                        <controls:NumberField Grid.Row="5" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPD}" />
+                        <controls:NumberField Grid.Row="6" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPE}" />
+
+                        <controls:NumberField Grid.Row="1" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_HP}" />
+                        <controls:NumberField Grid.Row="2" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_ATK}" />
+                        <controls:NumberField Grid.Row="3" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_DEF}" />
+                        <controls:NumberField Grid.Row="4" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPA}" />
+                        <controls:NumberField Grid.Row="5" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPD}" />
+                        <controls:NumberField Grid.Row="6" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPE}" />
+
+                        <VerticalStackLayout Grid.Row="1" Grid.RowSpan="6" Grid.Column="3" Spacing="8" Padding="8,0,0,0">
+                            <Button Text="IVs al máximo" Clicked="OnMaxIVs" />
+                            <Button Text="Borrar EVs" Style="{StaticResource Ghost}" Clicked="OnClearEVs" />
+                            <Label Text="Los botones − / + de los EV suman de 4 en 4 (4 EV = 1 punto de estadística a nivel 100)."
+                                   Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <!-- Entrenador -->
+                    <Grid x:Name="P4" IsVisible="False" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Entrenador original" Style="{StaticResource FieldLabel}" />
+                            <Border BackgroundColor="{StaticResource Surface2}" Stroke="{StaticResource Hairline}" StrokeShape="RoundRectangle 8" Padding="10,0" HeightRequest="42">
+                                <Entry Text="{Binding OT_Name}" MaxLength="{Binding Data.MaxStringLengthTrainer}" BackgroundColor="Transparent" VerticalOptions="Center" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6" IsVisible="{Binding FeatureFlags.Handler}">
+                            <Label Text="Último entrenador" Style="{StaticResource FieldLabel}" />
+                            <Border BackgroundColor="{StaticResource Surface2}" Stroke="{StaticResource Hairline}" StrokeShape="RoundRectangle 8" Padding="10,0" HeightRequest="42">
+                                <Entry Text="{Binding HT_Name}" MaxLength="{Binding Data.MaxStringLengthTrainer}" BackgroundColor="Transparent" VerticalOptions="Center" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Spacing="6">
+                            <Label Text="ID de entrenador (TID)" Style="{StaticResource FieldLabel}" />
+                            <controls:NumberField ShowButtons="False" Maximum="65535" Value="{Binding TID}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="6" IsVisible="{Binding FeatureFlags.SID}">
+                            <Label Text="ID secreto (SID)" Style="{StaticResource FieldLabel}" />
+                            <controls:NumberField ShowButtons="False" Maximum="65535" Value="{Binding SID}" />
+                        </VerticalStackLayout>
+                    </Grid>
                 </Grid>
-
-                <!-- ===== Encuentro ===== -->
-                <Grid x:Name="P1" IsVisible="False" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
-                    <Label Grid.Row="0" Grid.Column="0" Text="Versión" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Version}" />
-                    <controls:ComboPicker Grid.Row="0" Grid.Column="1" Title="Versión" IsVisible="{Binding FeatureFlags.Version}"
-                                          ItemsSource="{Binding Source.Versions}" SelectedValue="{Binding Version}" />
-
-                    <HorizontalStackLayout Grid.Row="0" Grid.Column="2" Spacing="4" HorizontalOptions="End" IsVisible="{Binding FeatureFlags.Ball}">
-                        <Image Source="{Binding BallSprite}" WidthRequest="28" HeightRequest="28" />
-                        <Label Text="Ball" Style="{StaticResource Field}" />
-                    </HorizontalStackLayout>
-                    <controls:ComboPicker Grid.Row="0" Grid.Column="3" Title="Ball" IsVisible="{Binding FeatureFlags.Ball}"
-                                          ItemsSource="{Binding Source.Balls}" SelectedValue="{Binding Ball}" />
-
-                    <Label Grid.Row="1" Grid.Column="0" Text="Nivel encuentro" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Met}" />
-                    <controls:NumberField Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MetLevel}" IsVisible="{Binding FeatureFlags.Met}" />
-
-                    <Label Grid.Row="1" Grid.Column="2" Text="Lugar" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Met}" />
-                    <controls:ComboPicker Grid.Row="1" Grid.Column="3" Title="Lugar de encuentro" IsVisible="{Binding FeatureFlags.Met}"
-                                          ItemsSource="{Binding MetLocations}" SelectedValue="{Binding MetLocation}" />
-
-                    <Label Grid.Row="2" Grid.Column="0" Text="Fecha" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Dates}" />
-                    <DatePicker Grid.Row="2" Grid.Column="1" Date="{Binding MetDate}" IsVisible="{Binding FeatureFlags.Dates}"
-                                MinimumDate="2000-01-01" MaximumDate="2099-12-31" />
-
-                    <Label Grid.Row="3" Grid.Column="0" Text="Lugar huevo" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.EggMet}" />
-                    <controls:ComboPicker Grid.Row="3" Grid.Column="1" Title="Lugar del huevo" IsVisible="{Binding FeatureFlags.EggMet}"
-                                          ItemsSource="{Binding EggLocations}" SelectedValue="{Binding EggLocation}" />
-
-                    <Label Grid.Row="3" Grid.Column="2" Text="Fecha huevo" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Dates}" />
-                    <DatePicker Grid.Row="3" Grid.Column="3" Date="{Binding EggMetDate}" IsVisible="{Binding FeatureFlags.Dates}"
-                                MinimumDate="2000-01-01" MaximumDate="2099-12-31" />
-                </Grid>
-
-                <!-- ===== Movimientos ===== -->
-                <Grid x:Name="P2" IsVisible="False" ColumnDefinitions="Auto,*,Auto,110" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
-                    <Label Grid.Row="0" Grid.Column="0" Text="1" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="0" Grid.Column="1" Title="Movimiento 1" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move1}" IsFlagged="{Binding Move1Illegal}" />
-                    <Label Grid.Row="0" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="0" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps1}" />
-
-                    <Label Grid.Row="1" Grid.Column="0" Text="2" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="1" Grid.Column="1" Title="Movimiento 2" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move2}" IsFlagged="{Binding Move2Illegal}" />
-                    <Label Grid.Row="1" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="1" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps2}" />
-
-                    <Label Grid.Row="2" Grid.Column="0" Text="3" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="2" Grid.Column="1" Title="Movimiento 3" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move3}" IsFlagged="{Binding Move3Illegal}" />
-                    <Label Grid.Row="2" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="2" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps3}" />
-
-                    <Label Grid.Row="3" Grid.Column="0" Text="4" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="3" Grid.Column="1" Title="Movimiento 4" ItemsSource="{Binding Source.MoveList}" SelectedValue="{Binding Move4}" IsFlagged="{Binding Move4Illegal}" />
-                    <Label Grid.Row="3" Grid.Column="2" Text="PP Ups" Style="{StaticResource Field}" />
-                    <controls:ComboPicker Grid.Row="3" Grid.Column="3" Title="PP Ups" ItemsSource="{Binding PPUps}" SelectedValue="{Binding PPUps4}" />
-
-                    <HorizontalStackLayout Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Spacing="8">
-                        <Button Text="PP Ups al máximo" Clicked="OnMaxPP" />
-                        <Button Text="Quitar PP Ups" Clicked="OnClearPP" />
-                    </HorizontalStackLayout>
-                </Grid>
-
-                <!-- ===== Estadísticas ===== -->
-                <Grid x:Name="P3" IsVisible="False" ColumnDefinitions="Auto,170,170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
-                    <Label Grid.Row="0" Grid.Column="1" Text="IVs" Style="{StaticResource Section}" HorizontalTextAlignment="Center" />
-                    <Label Grid.Row="0" Grid.Column="2" Text="EVs" Style="{StaticResource Section}" HorizontalTextAlignment="Center" />
-
-                    <Label Grid.Row="1" Text="PS" Style="{StaticResource Field}" />
-                    <Label Grid.Row="2" Text="Ataque" Style="{StaticResource Field}" />
-                    <Label Grid.Row="3" Text="Defensa" Style="{StaticResource Field}" />
-                    <Label Grid.Row="4" Text="At. Esp." Style="{StaticResource Field}" />
-                    <Label Grid.Row="5" Text="Def. Esp." Style="{StaticResource Field}" />
-                    <Label Grid.Row="6" Text="Velocidad" Style="{StaticResource Field}" />
-
-                    <controls:NumberField Grid.Row="1" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_HP}" />
-                    <controls:NumberField Grid.Row="2" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_ATK}" />
-                    <controls:NumberField Grid.Row="3" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_DEF}" />
-                    <controls:NumberField Grid.Row="4" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPA}" />
-                    <controls:NumberField Grid.Row="5" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPD}" />
-                    <controls:NumberField Grid.Row="6" Grid.Column="1" Maximum="{Binding MaxIV}" Value="{Binding IV_SPE}" />
-
-                    <controls:NumberField Grid.Row="1" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_HP}" />
-                    <controls:NumberField Grid.Row="2" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_ATK}" />
-                    <controls:NumberField Grid.Row="3" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_DEF}" />
-                    <controls:NumberField Grid.Row="4" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPA}" />
-                    <controls:NumberField Grid.Row="5" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPD}" />
-                    <controls:NumberField Grid.Row="6" Grid.Column="2" Step="4" Maximum="{Binding MaxEV}" Value="{Binding EV_SPE}" />
-
-                    <VerticalStackLayout Grid.Row="1" Grid.RowSpan="6" Grid.Column="3" Spacing="8" Padding="10,0,0,0">
-                        <Button Text="IVs al máximo" Clicked="OnMaxIVs" />
-                        <Button Text="Borrar EVs" Clicked="OnClearEVs" />
-                    </VerticalStackLayout>
-                </Grid>
-
-                <!-- ===== Entrenador ===== -->
-                <Grid x:Name="P4" IsVisible="False" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
-                    <Label Grid.Row="0" Grid.Column="0" Text="Entrenador (OT)" Style="{StaticResource Field}" />
-                    <Entry Grid.Row="0" Grid.Column="1" Text="{Binding OT_Name}" MaxLength="{Binding Data.MaxStringLengthTrainer}" />
-
-                    <Label Grid.Row="0" Grid.Column="2" Text="Último entrenador (HT)" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.Handler}" />
-                    <Entry Grid.Row="0" Grid.Column="3" Text="{Binding HT_Name}" MaxLength="{Binding Data.MaxStringLengthTrainer}" IsVisible="{Binding FeatureFlags.Handler}" />
-
-                    <Label Grid.Row="1" Grid.Column="0" Text="ID (TID)" Style="{StaticResource Field}" />
-                    <controls:NumberField Grid.Row="1" Grid.Column="1" ShowButtons="False" Maximum="65535" Value="{Binding TID}" />
-
-                    <Label Grid.Row="1" Grid.Column="2" Text="ID secreto (SID)" Style="{StaticResource Field}" IsVisible="{Binding FeatureFlags.SID}" />
-                    <controls:NumberField Grid.Row="1" Grid.Column="3" ShowButtons="False" Maximum="65535" Value="{Binding SID}" IsVisible="{Binding FeatureFlags.SID}" />
-                </Grid>
-            </Grid>
-        </ScrollView>
+            </ScrollView>
+        </Border>
     </Grid>
 </ContentPage>

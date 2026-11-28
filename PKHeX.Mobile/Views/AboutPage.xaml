@@ -2,27 +2,64 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:PKHeX.ViewModels"
+             xmlns:logic="clr-namespace:PKHeX.Mobile.Logic"
              x:Class="PKHeX.Mobile.Views.AboutPage"
              x:DataType="vm:AboutViewModel"
+             NavigationPage.HasNavigationBar="False"
              Title="{Binding Title}">
 
     <ContentPage.BindingContext>
         <vm:AboutViewModel />
     </ContentPage.BindingContext>
 
-    <ScrollView>
-        <VerticalStackLayout Padding="24,16" Spacing="10" MaximumWidthRequest="760">
-            <Label Text="PKHeX Thor" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Accent}" />
-            <Label Text="{Binding Version}" TextColor="{StaticResource TextMuted}" />
-            <Label Text="Editor de partidas Pokémon para Android, adaptado a la consola AYN Thor: .NET MAUI, tema AMOLED, control completo con mando y pantalla inferior como panel de información." />
-            <Label Text="Basado en PKHeX.Mobile de Kaphotics y colaboradores (kwsch/PKHeX.Mobile). Usa PKHeX.Core 26.10.18 y los sprites de PKHeX (GPLv3)." />
-            <Label Text="Legalizar: PKHeX.Core.AutoMod de PKHeX-Plugins (architdate, santacrab2 y colaboradores), licencia MIT. Copyright (c) PKHeX-Plugins contributors." TextColor="{StaticResource TextMuted}" FontSize="13" />
-            <Label Text="Licencia: GNU GPL v3. El código fuente de esta versión está disponible en el repositorio." TextColor="{StaticResource TextMuted}" />
-            <Label Text="No apoyamos ni toleramos hacer trampas a costa de otros. No uses Pokémon modificados en combates o intercambios con quien no lo sepa." TextColor="{StaticResource TextMuted}" FontSize="13" />
-            <HorizontalStackLayout Spacing="10" Margin="0,12,0,0">
-                <Button Text="Repositorio de esta versión" Style="{StaticResource Primary}" Command="{Binding OpenRepoCommand}" />
-                <Button Text="Proyecto original" Command="{Binding OpenUpstreamCommand}" />
-            </HorizontalStackLayout>
-        </VerticalStackLayout>
-    </ScrollView>
+    <Grid RowDefinitions="Auto,*" RowSpacing="16" Padding="24,14,24,12">
+        <HorizontalStackLayout Spacing="14">
+            <Button Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Back}" WidthRequest="44" Padding="0" Clicked="OnBack" />
+            <Label Text="Acerca de" Style="{StaticResource H2}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+
+        <ScrollView Grid.Row="1">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="20">
+                <VerticalStackLayout Spacing="16">
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="PKHeX Thor" Style="{StaticResource H1}" />
+                            <Label Text="{Binding Version}" Style="{StaticResource Caption}" />
+                            <Label Text="Editor de partidas de Pokémon para Android, pensado para la AYN Thor: control completo con mando, pantalla inferior como panel de información y todos los juegos que soporta PKHeX."
+                                   Style="{StaticResource Secondary}" Margin="0,6,0,0" />
+                            <HorizontalStackLayout Spacing="8" Margin="0,10,0,0">
+                                <Button Text="Repositorio" Style="{StaticResource Primary}" Command="{Binding OpenRepoCommand}" />
+                                <Button Text="Proyecto original" Style="{StaticResource Ghost}" Command="{Binding OpenUpstreamCommand}" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Label Text="No apoyamos ni toleramos hacer trampas a costa de otros. No uses Pokémon modificados en combates o intercambios con quien no lo sepa."
+                           Style="{StaticResource Caption}" Margin="4,0" />
+                </VerticalStackLayout>
+
+                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="20" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="14">
+                        <Label Text="CRÉDITOS Y LICENCIAS" Style="{StaticResource Overline}" />
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="PKHeX.Mobile" FontFamily="{StaticResource FontMedium}" />
+                            <Label Text="Kaphotics y colaboradores · GPLv3" Style="{StaticResource Secondary}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="PKHeX.Core 26.10.18 y sprites de PKHeX" FontFamily="{StaticResource FontMedium}" />
+                            <Label Text="kwsch y colaboradores · GPLv3" Style="{StaticResource Secondary}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="PKHeX.Core.AutoMod (Legalizar)" FontFamily="{StaticResource FontMedium}" />
+                            <Label Text="PKHeX-Plugins: architdate, santacrab2 y colaboradores · MIT. Copyright (c) PKHeX-Plugins contributors."
+                                   Style="{StaticResource Secondary}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="SkiaSharp · ZXing.Net · .NET MAUI" FontFamily="{StaticResource FontMedium}" />
+                            <Label Text="MIT / Apache 2.0" Style="{StaticResource Secondary}" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </ScrollView>
+    </Grid>
 </ContentPage>

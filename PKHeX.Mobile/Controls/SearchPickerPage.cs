@@ -34,7 +34,8 @@ namespace PKHeX.Mobile.Controls
             Title = title;
             _all = items ?? Array.Empty<ComboItem>();
             _initial = _all.FirstOrDefault(z => z.Value == selectedValue);
-            BackgroundColor = Colors.Black;
+            BackgroundColor = (Color)Application.Current.Resources["Bg"];
+            NavigationPage.SetHasNavigationBar(this, false);
 
             _search = new Entry
             {
@@ -42,6 +43,19 @@ namespace PKHeX.Mobile.Controls
                 ClearButtonVisibility = ClearButtonVisibility.WhileEditing,
                 IsVisible = _all.Count > 12,
                 ReturnType = ReturnType.Search,
+                BackgroundColor = Colors.Transparent,
+                VerticalOptions = LayoutOptions.Center,
+            };
+            var searchBox = new Border
+            {
+                BackgroundColor = (Color)Application.Current.Resources["Surface2"],
+                Stroke = (Color)Application.Current.Resources["Hairline"],
+                StrokeThickness = 1,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+                Padding = new Thickness(10, 0),
+                HeightRequest = 44,
+                IsVisible = _search.IsVisible,
+                Content = _search,
             };
             _search.TextChanged += (_, e) => Filter(e.NewTextValue);
             _search.Completed += (_, _) => _list.Focus();
@@ -49,15 +63,26 @@ namespace PKHeX.Mobile.Controls
             _list = new ListView(ListViewCachingStrategy.RecycleElement)
             {
                 ItemsSource = _all,
-                SelectionMode = ListViewSelectionMode.Single,
-                BackgroundColor = Colors.Black,
-                SeparatorColor = Color.FromArgb("#222222"),
-                RowHeight = 52,
+                SelectionMode = ListViewSelectionMode.None, // sin el naranja de selección por defecto
+                BackgroundColor = Colors.Transparent,
+                SeparatorColor = (Color)Application.Current.Resources["Hairline"],
+                RowHeight = 48,
                 ItemTemplate = new DataTemplate(() =>
                 {
-                    var cell = new TextCell { TextColor = Color.FromArgb("#EEEEEE") };
-                    cell.SetBinding(TextCell.TextProperty, nameof(ComboItem.Text));
-                    return cell;
+                    var label = new Label
+                    {
+                        TextColor = (Color)Application.Current.Resources["TextPrimary"],
+                        FontSize = 15,
+                        VerticalOptions = LayoutOptions.Center,
+                        Margin = new Thickness(16, 0),
+                    };
+                    label.SetBinding(Label.TextProperty, nameof(ComboItem.Text));
+                    // Opción actual: color de acento y negrita.
+                    var current = new DataTrigger(typeof(Label)) { Binding = new Binding(nameof(ComboItem.Value)), Value = selectedValue };
+                    current.Setters.Add(new Setter { Property = Label.TextColorProperty, Value = Application.Current.Resources["Accent"] });
+                    current.Setters.Add(new Setter { Property = Label.FontFamilyProperty, Value = "sans-serif-medium" });
+                    label.Triggers.Add(current);
+                    return new ViewCell { View = label };
                 }),
             };
             _list.ItemTapped += (_, e) => Finish(e.Item as ComboItem);
@@ -65,12 +90,10 @@ namespace PKHeX.Mobile.Controls
             var header = new Label
             {
                 Text = title,
-                FontSize = 20,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Color.FromArgb("#FF4655"),
+                Style = (Style)Application.Current.Resources["H2"],
                 VerticalTextAlignment = TextAlignment.Center,
             };
-            var cancel = new Button { Text = "Cancelar", HorizontalOptions = LayoutOptions.End };
+            var cancel = new Button { Text = "Cancelar", Style = (Style)Application.Current.Resources["Ghost"], HorizontalOptions = LayoutOptions.End };
             cancel.Clicked += (_, _) => Finish(null);
 
             var top = new Grid
@@ -83,12 +106,12 @@ namespace PKHeX.Mobile.Controls
 
             Content = new Grid
             {
-                Padding = new Thickness(16, 12),
-                RowSpacing = 8,
+                Padding = new Thickness(24, 14, 24, 12),
+                RowSpacing = 12,
                 RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) },
                 Children = { top },
             };
-            ((Grid)Content).Add(_search, 0, 1);
+            ((Grid)Content).Add(searchBox, 0, 1);
             ((Grid)Content).Add(_list, 0, 2);
         }
 
@@ -98,7 +121,6 @@ namespace PKHeX.Mobile.Controls
             CompanionScreen.SetHelp(GamepadHelp);
             if (_initial != null)
             {
-                _list.SelectedItem = _initial;
                 _list.ScrollTo(_initial, ScrollToPosition.Center, false);
             }
             _list.Focus();

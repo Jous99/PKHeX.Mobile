@@ -71,12 +71,18 @@ namespace PKHeX.Mobile.Views
                 Theme.ApplyGame(VM.SAV.Version);
             CompanionScreen.SetHelp(GamepadHelp);
             ShowPaneOnCompanion();
+            // Al abrir la partida, el foco empieza en el primer hueco (con mando no hay que buscarlo).
+            if (_focusedSlot < 0)
+            {
+                var first = _tab == Tab.Box ? BoxSlots[0] : PartySlots[0];
+                Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(250), () => FocusUtil.Focus(first));
+            }
             // Al volver del editor, el foco regresa al hueco en el que estabas.
-            if (_focusedSlot >= 0)
+            else
             {
                 var slots = _focusedParty ? PartySlots : BoxSlots;
                 if (_focusedSlot < slots.Length && slots[_focusedSlot].IsVisible)
-                    Dispatcher.Dispatch(() => slots[_focusedSlot].Focus());
+                    Dispatcher.Dispatch(() => FocusUtil.Focus(slots[_focusedSlot]));
             }
         }
 

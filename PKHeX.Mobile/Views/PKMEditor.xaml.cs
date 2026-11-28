@@ -80,10 +80,11 @@ namespace PKHeX.Mobile.Views
         private void ShowTab(int index)
         {
             _tab = (index + _tabs.Length) % _tabs.Length;
-            var on = (Style)Application.Current.Resources["TabOn"];
+            var on = (Style)Application.Current.Resources["SegOn"];
+            var off = (Style)Application.Current.Resources["Seg"];
             for (int i = 0; i < _tabs.Length; i++)
             {
-                _tabs[i].Style = i == _tab ? on : null;
+                _tabs[i].Style = i == _tab ? on : off;
                 _pages[i].IsVisible = i == _tab;
             }
             _ = Scroller.ScrollToAsync(0, 0, false);

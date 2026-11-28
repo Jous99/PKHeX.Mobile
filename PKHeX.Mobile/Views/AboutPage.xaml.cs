@@ -10,6 +10,8 @@ namespace PKHeX.Mobile.Views
             InitializeComponent();
         }
 
+        private async void OnBack(object sender, System.EventArgs e) => await Navigation.PopAsync();
+
         protected override void OnAppearing()
         {
             base.OnAppearing();

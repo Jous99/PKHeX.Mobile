@@ -141,6 +141,40 @@
                 <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
             </Style>
 
+            <!-- Capa transparente de los campos tipo selector: solo dibuja el borde de foco -->
+            <Style x:Key="FieldOverlay" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter Property="BorderColor" Value="Transparent" />
+                <Setter Property="BorderWidth" Value="2" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Text" Value="" />
+                <Setter Property="VisualStateManager.VisualStateGroups">
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+                            <VisualState x:Name="Normal" />
+                            <VisualState x:Name="Focused">
+                                <VisualState.Setters>
+                                    <Setter Property="BorderColor" Value="{DynamicResource Accent}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Pressed">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource AccentSoft}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </Setter>
+            </Style>
+
+            <!-- Etiqueta encima de un campo -->
+            <Style x:Key="FieldLabel" TargetType="Label">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextColor" Value="{StaticResource TextTertiary}" />
+                <Setter Property="Margin" Value="2,0,0,0" />
+            </Style>
+
             <!-- Control segmentado (pestañas) -->
             <Style x:Key="Seg" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
                 <Setter Property="BackgroundColor" Value="Transparent" />

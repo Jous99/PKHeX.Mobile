@@ -1,19 +1,37 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:logic="clr-namespace:PKHeX.Mobile.Logic"
              x:Class="PKHeX.Mobile.Views.QRView"
+             NavigationPage.HasNavigationBar="False"
              Title="Código QR">
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" Padding="16">
-        <Border Grid.Column="0" BackgroundColor="White" Padding="8" StrokeThickness="0" VerticalOptions="Center">
-            <Image x:Name="QR" Aspect="AspectFit" />
-        </Border>
-        <ScrollView Grid.Column="1">
-            <VerticalStackLayout Spacing="8">
-                <Image x:Name="Preview" WidthRequest="136" HeightRequest="112" HorizontalOptions="Start" />
-                <Label x:Name="Header" FontSize="18" FontAttributes="Bold" />
-                <Label x:Name="Desc" Style="{StaticResource Mono}" />
-                <Button x:Name="B_Copy" Text="Copiar set Showdown" Clicked="OnCopy" HorizontalOptions="Start" />
-            </VerticalStackLayout>
-        </ScrollView>
+    <Grid RowDefinitions="Auto,*" RowSpacing="16" Padding="24,14,24,12">
+        <HorizontalStackLayout Spacing="14">
+            <Button Style="{StaticResource Ghost}" ImageSource="{x:Static logic:Icons.Back}" WidthRequest="44" Padding="0" Clicked="OnBack" />
+            <Label Text="Código QR" Style="{StaticResource H2}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="24">
+            <Border BackgroundColor="White" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Start">
+                <Image x:Name="QR" Aspect="AspectFit" />
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}" VerticalOptions="Start">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border WidthRequest="88" HeightRequest="72" BackgroundColor="{StaticResource Surface2}" StrokeThickness="0" StrokeShape="RoundRectangle 10">
+                            <Image x:Name="Preview" Aspect="AspectFit" Margin="2" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                            <Label x:Name="Header" Style="{StaticResource H2}" />
+                            <Label Text="Escanéalo desde el juego o desde otra app compatible." Style="{StaticResource Secondary}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Border BackgroundColor="{StaticResource Surface2}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="14,12">
+                        <Label x:Name="Desc" Style="{StaticResource Mono}" TextColor="{StaticResource TextPrimary}" />
+                    </Border>
+                    <Button x:Name="B_Copy" Text="Copiar set Showdown" HorizontalOptions="Start" Clicked="OnCopy" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>

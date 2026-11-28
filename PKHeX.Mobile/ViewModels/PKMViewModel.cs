@@ -96,7 +96,7 @@ namespace PKHeX.ViewModels
                         if (cts.IsCancellationRequested)
                             return;
                         IsLegal = la.Valid;
-                        LegalText = la.Valid ? "✔ Legal" : "✖ Ilegal";
+                        LegalText = la.Valid ? "Legal" : "Ilegal";
                         LegalityReport = report;
                         moves.CopyTo(moveFlags, 0);
                         OnPropertyChanged(nameof(Move1Illegal));

@@ -28,7 +28,7 @@ namespace PKHeX.Mobile.Controls
             nameof(IsFlagged), typeof(bool), typeof(ComboPicker), false,
             propertyChanged: (b, _, n) => ((ComboPicker)b).UpdateFlag((bool)n));
 
-        private static readonly Color FlagColor = Color.FromArgb("#FF4655");
+        private static readonly Color FlagColor = Color.FromArgb("#F2555A");
 
         private readonly Button _button;
         private bool _opening;
@@ -60,11 +60,49 @@ namespace PKHeX.Mobile.Controls
             set => SetValue(IsFlaggedProperty, value);
         }
 
+        private readonly Label _label;
+
+        /// <summary>
+        /// Aspecto de campo de formulario (texto a la izquierda y flecha), con un botón transparente encima
+        /// que recibe el foco de la cruceta y muestra el borde de acento.
+        /// </summary>
         public ComboPicker()
         {
-            _button = new Button { LineBreakMode = LineBreakMode.TailTruncation };
+            _label = new Label
+            {
+                FontSize = 14,
+                LineBreakMode = LineBreakMode.TailTruncation,
+                VerticalOptions = LayoutOptions.Center,
+                TextColor = (Color)Application.Current.Resources["TextPrimary"],
+            };
+            var chevron = new Image
+            {
+                Source = Logic.Icons.Down,
+                WidthRequest = 16,
+                HeightRequest = 16,
+                Opacity = 0.5,
+                VerticalOptions = LayoutOptions.Center,
+            };
+            var field = new Border
+            {
+                BackgroundColor = (Color)Application.Current.Resources["Surface2"],
+                Stroke = (Color)Application.Current.Resources["Hairline"],
+                StrokeThickness = 1,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+                Padding = new Thickness(12, 0, 10, 0),
+                Content = new Grid
+                {
+                    ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+                    ColumnSpacing = 8,
+                    Children = { _label },
+                },
+            };
+            ((Grid)field.Content).Add(chevron, 1);
+
+            _button = new Button { Style = (Style)Application.Current.Resources["FieldOverlay"] };
             _button.Clicked += OnClicked;
-            Content = _button;
+
+            Content = new Grid { HeightRequest = 42, Children = { field, _button } };
             UpdateText();
         }
 
@@ -76,18 +114,15 @@ namespace PKHeX.Mobile.Controls
 
         private void UpdateText()
         {
-            if (_button == null)
+            if (_label == null)
                 return;
             var text = ItemsSource?.FirstOrDefault(z => z.Value == SelectedValue)?.Text;
-            _button.Text = string.IsNullOrEmpty(text) ? "—" : text;
+            _label.Text = string.IsNullOrEmpty(text) ? "—" : text;
         }
 
         private void UpdateFlag(bool flagged)
         {
-            if (flagged)
-                _button.TextColor = FlagColor;
-            else
-                _button.ClearValue(Button.TextColorProperty); // vuelve al color del estilo
+            _label.TextColor = flagged ? FlagColor : (Color)Application.Current.Resources["TextPrimary"];
         }
 
         private async void OnClicked(object sender, EventArgs e)
