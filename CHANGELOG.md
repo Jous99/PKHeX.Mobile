@@ -3,6 +3,15 @@
 All notable changes to PKHeX Thor. The release workflow copies the section that matches the tag
 (`## [X.Y.Z]`) into the release notes.
 
+## [2.0.1] - 2026-11-28
+
+### Changed
+- First build signed with the project's stable release key. From this version on, updates install over the
+  previous one without uninstalling.
+- Releases are built on GitHub-hosted runners and published on both GitHub and Forgejo.
+
+> ⚠️ Coming from 2.0.0 (signed with a temporary debug key): uninstall 2.0.0 once before installing 2.0.1.
+
 ## [2.0.0] - 2026-11-28
 
 ### Added
