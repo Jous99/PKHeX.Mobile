@@ -3,7 +3,7 @@
 All notable changes to PKHeX Thor. The release workflow copies the section that matches the tag
 (`## [X.Y.Z]`) into the release notes.
 
-## [Unreleased]
+## [2.3.1] - 2026-11-30
 
 ### Added
 - Create a new Pokémon from scratch: press A on an empty box or party slot and choose "Crear Pokémon nuevo".
