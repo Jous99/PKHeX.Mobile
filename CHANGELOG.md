@@ -3,6 +3,13 @@
 All notable changes to PKHeX Thor. The release workflow copies the section that matches the tag
 (`## [X.Y.Z]`) into the release notes.
 
+## [Unreleased]
+
+### Changed
+- Scan folders are now chosen with a built-in folder browser instead of typing paths. Navigate internal
+  storage and microSD cards with the gamepad (A: open, B: up, Start/Y: use this folder, L1/R1: switch storage);
+  each folder shows how many possible saves it contains. Folders can be removed one by one or reset to defaults.
+
 ## [2.2.0] - 2026-11-28
 
 ### Changed

@@ -61,9 +61,10 @@ namespace PKHeX.Mobile.Logic
         {
             get
             {
-                var raw = Preferences.Default.Get(KeyFolders, string.Empty);
-                if (string.IsNullOrWhiteSpace(raw))
+                // Sin configurar → carpetas por defecto. Configurada (aunque esté vacía) → lo que eligió el usuario.
+                if (!Preferences.Default.ContainsKey(KeyFolders))
                     return DefaultFolders().Distinct().ToList();
+                var raw = Preferences.Default.Get(KeyFolders, string.Empty);
                 return raw.Split('\n').Select(z => z.Trim()).Where(z => z.Length != 0).Distinct().ToList();
             }
             set => Preferences.Default.Set(KeyFolders, string.Join("\n", value ?? new List<string>()));

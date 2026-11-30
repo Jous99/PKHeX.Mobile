@@ -69,10 +69,12 @@
             <Border Grid.Column="1" Style="{StaticResource Card}">
                 <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
                     <Label Text="Carpetas de búsqueda" FontFamily="{StaticResource FontMedium}" />
-                    <Label Grid.Row="1" Text="Una por línea. Se recorren hasta 5 niveles buscando .sav, .dsv, .srm, .dat, .bin, main…" Style="{StaticResource Secondary}" />
-                    <Editor Grid.Row="2" x:Name="ED_Folders" FontFamily="{StaticResource FontMono}" FontSize="12" Margin="0,4,0,0" />
-                    <HorizontalStackLayout Grid.Row="3" Spacing="8">
-                        <Button Text="Guardar carpetas" Style="{StaticResource Primary}" Clicked="OnSaveFolders" />
+                    <Label Grid.Row="1" Text="Se revisan hasta 5 niveles de subcarpetas buscando partidas (.sav, .dsv, .srm, .dat, .bin, main…)." Style="{StaticResource Secondary}" />
+                    <ScrollView x:Name="FolderScroll" Grid.Row="2" Margin="0,6,0,0">
+                        <VerticalStackLayout x:Name="FolderList" Spacing="0" />
+                    </ScrollView>
+                    <HorizontalStackLayout Grid.Row="3" Spacing="8" Margin="0,6,0,0">
+                        <Button Text="Añadir carpeta" Style="{StaticResource Primary}" ImageSource="{x:Static logic:Icons.Folder}" Clicked="OnAddFolder" />
                         <Button Text="Restablecer" Style="{StaticResource Ghost}" Clicked="OnResetFolders" />
                     </HorizontalStackLayout>
                 </Grid>

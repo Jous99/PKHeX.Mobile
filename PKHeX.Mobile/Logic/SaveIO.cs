@@ -73,7 +73,8 @@ namespace PKHeX.Mobile.Logic
             }, token);
         }
 
-        private static bool IsCandidate(FileInfo fi)
+        /// <summary> ¿Puede ser una partida? (extensión o nombre conocido y tamaño válido, sin leer el archivo). </summary>
+        public static bool IsCandidate(FileInfo fi)
         {
             // Filtra por nombre y tamaño ANTES de leer: el original leía todos los ficheros completos.
             if (!SaveExtensions.Contains(fi.Extension) && !SaveNames.Contains(fi.Name))
