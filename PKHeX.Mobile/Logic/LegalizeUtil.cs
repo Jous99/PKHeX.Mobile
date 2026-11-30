@@ -96,6 +96,52 @@ namespace PKHeX.Mobile.Logic
         }
 
         /// <summary>
+        /// Crea un Pokémon nuevo de la especie indicada para la partida. Intenta generarlo legal con AutoMod
+        /// (encuentro real, movimientos válidos); si no lo consigue, crea uno básico con los datos del entrenador
+        /// de la partida y <paramref name="legal"/> = false.
+        /// </summary>
+        public static PKM Create(SaveFile sav, ushort species, out bool legal)
+        {
+            legal = false;
+            var name = GameInfo.GetStrings("en").specieslist[species];
+            try
+            {
+                var set = new ShowdownSet(name);
+                APILegality.AsyncLegalizationResult r;
+                lock (Gate)
+                {
+                    APILegality.PriorityOrder = GetOrder(sav.Version);
+                    r = sav.GetLegalFromSet(set);
+                }
+                var created = r?.Created;
+                if (r != null && r.Status == LegalizationResult.Regenerated && created != null && created.Species == species)
+                {
+                    created.RefreshChecksum();
+                    if (new LegalityAnalysis(created).Valid)
+                    {
+                        legal = true;
+                        return created;
+                    }
+                }
+            }
+            catch (Exception) { /* se crea uno básico */ }
+
+            var pk = sav.BlankPKM;
+            EntityTemplates.TemplateFields(pk, sav);
+            pk.Species = species;
+            pk.Form = 0;
+            pk.CurrentLevel = 5;
+            pk.PID = Util.Rand32();
+            pk.SetDefaultNickname();
+            var moves = new ushort[4];
+            pk.GetMoveSet(moves);
+            pk.SetMoves(moves);
+            pk.Heal();
+            pk.RefreshChecksum();
+            return pk;
+        }
+
+        /// <summary>
         /// Set Showdown del Pokémon. Si su habilidad no es válida para la especie/forma (típico de un Pokémon
         /// ilegal), se omite para que AutoMod elija una correcta: con "Ability: (None)" nunca encuentra encuentro.
         /// </summary>

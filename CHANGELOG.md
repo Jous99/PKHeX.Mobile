@@ -3,6 +3,14 @@
 All notable changes to PKHeX Thor. The release workflow copies the section that matches the tag
 (`## [X.Y.Z]`) into the release notes.
 
+## [Unreleased]
+
+### Added
+- Create a new Pokémon from scratch: press A on an empty box or party slot and choose "Crear Pokémon nuevo".
+  Pick the species (only those in the save's game); AutoMod generates it legal for that game with your trainer
+  data and the editor opens so you can adjust it. If it can't be made legal automatically, a basic level 5
+  Pokémon is created instead and you are told.
+
 ## [2.3.0] - 2026-11-30
 
 ### Changed

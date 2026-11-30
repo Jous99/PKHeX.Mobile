@@ -61,7 +61,7 @@
                     <Border Padding="10" HorizontalOptions="Start">
                         <Grid x:Name="G_Party" RowSpacing="6" ColumnSpacing="6" />
                     </Border>
-                    <Label Text="A acciones · X copiar a la ficha · Y colocar la ficha aquí" Style="{StaticResource Caption}" />
+                    <Label Text="A: acciones (en un hueco vacío, crear Pokémon) · X: copiar a la ficha · Y: colocar la ficha aquí" Style="{StaticResource Caption}" />
                 </VerticalStackLayout>
 
                 <!-- Trucos -->

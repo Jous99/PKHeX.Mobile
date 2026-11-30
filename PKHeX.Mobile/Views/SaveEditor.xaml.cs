@@ -403,8 +403,9 @@ namespace PKHeX.Mobile.Views
             {
                 bool empty = pk.Species == 0;
                 var title = empty ? $"Hueco {index + 1} (vacío)" : $"{pk.Nickname} [Hueco {index + 1}]";
+                bool hasPane = VM.Pane != null && VM.Pane.Species != 0;
                 var options = empty
-                    ? new[] { "Colocar Pokémon activo aquí" }
+                    ? (hasPane ? new[] { "Crear Pokémon nuevo", "Colocar Pokémon activo aquí" } : new[] { "Crear Pokémon nuevo" })
                     : new[] { "Editar", "Copiar al panel activo", "Colocar Pokémon activo aquí", "Ver legalidad", "Legalizar", "Código QR", "Copiar al portapapeles", "Borrar" };
                 var choice = await Dialogs.Choose(title, options);
                 if (choice < 0)
@@ -414,6 +415,9 @@ namespace PKHeX.Mobile.Views
                 {
                     case "Editar":
                         await EditSlot(index, party);
+                        break;
+                    case "Crear Pokémon nuevo":
+                        await CreateInSlot(index, party);
                         break;
                     case "Copiar al panel activo":
                         PopToPane(index, party);
@@ -447,6 +451,28 @@ namespace PKHeX.Mobile.Views
             {
                 _busy = false;
             }
+        }
+
+        /// <summary> Elige especie (solo las del juego de la partida), la genera y abre el editor. </summary>
+        private async Task CreateInSlot(int index, bool party)
+        {
+            var sav = VM.SAV;
+            var species = GameInfo.FilteredSources.Species
+                .Where(z => z.Value > 0 && GameFilter.IsAllowed(sav, (ushort)z.Value, 0))
+                .ToList();
+            var picker = new Controls.SearchPickerPage("Especie", species, -1);
+            await Navigation.PushModalAsync(picker, false);
+            var choice = await picker.Result;
+            if (choice == null || choice.Value <= 0)
+                return;
+
+            CompanionScreen.ShowText("Creando Pokémon", $"Generando {choice.Text} legal para {GameInfo.GetVersionName(sav.Version)}…");
+            bool legal = false;
+            var pk = await Task.Run(() => LegalizeUtil.Create(sav, (ushort)choice.Value, out legal));
+            SetSlotData(index, party, pk);
+            if (!legal)
+                await Dialogs.Alert($"No se pudo generar {choice.Text} legal automáticamente. Se ha creado uno básico (nivel 5) con tus datos de entrenador; revísalo en el editor.");
+            await EditSlot(index, party);
         }
 
         /// <summary> Edita una copia del hueco y la escribe de vuelta al salir del editor. </summary>
